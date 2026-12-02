@@ -71,6 +71,9 @@ select,.ctl input{font-family:var(--mono);font-size:14px;padding:9px 12px;border
 .p-pend{background:#f2e6cf;color:var(--warn)}
 .p-aprob{background:#dce7ea;color:var(--blue)}
 .p-pagado{background:#e0efe0;color:var(--ok)}
+.p-lista{background:#efe6d2;color:#8a6a1f}
+.pcard.enlista{border-left:4px solid #c9a24a}
+.pcard h3 .selp{width:18px;height:18px;vertical-align:-3px;margin-right:4px}
 .p-rech{background:#f2d6dc;color:var(--bad)}
 .row-actions{display:flex;gap:6px;flex-wrap:wrap}
 .mini-btn{border:none;padding:6px 11px;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;border-radius:2px;color:#fff}
@@ -194,7 +197,7 @@ select,.ctl input{font-family:var(--mono);font-size:14px;padding:9px 12px;border
       <div class="ctl">
         <label>Desde</label><input id="hDesde" type="date">
         <label>Hasta</label><input id="hHasta" type="date">
-        <select id="hEstatus"><option value="">Todo estatus</option><option>Pendiente</option><option>Autorizado</option><option>Pagado</option><option>Rechazado</option><option>Cancelado</option></select>
+        <select id="hEstatus"><option value="">Todo estatus</option><option>Pendiente</option><option>Autorizado</option><option>En lista</option><option>Pagado</option><option>Rechazado</option><option>Cancelado</option></select>
         <select id="hDepto"><option value="">Todos los deptos.</option></select>
         <input id="hTexto" placeholder="Proveedor o concepto" style="width:170px">
         <button class="cap-btn" style="padding:9px 16px" onclick="renderHistorial()">Ver</button>
@@ -225,9 +228,9 @@ const CONFIG={
 };
 const MONEDAS=['MXN','USD','EUR'];
 const FORMAS_PAGO=['Transferencia','Efectivo','Cheque','Tarjeta'];
-const ESTATUS_PILL={Pendiente:'p-pend',Autorizado:'p-aprob',Pagado:'p-pagado',Rechazado:'p-rech',Cancelado:'p-cancel'};
+const ESTATUS_PILL={Pendiente:'p-pend',Autorizado:'p-aprob','En lista':'p-lista',Pagado:'p-pagado',Rechazado:'p-rech',Cancelado:'p-cancel'};
 // Índices de columna de la hoja Pagos (ver Codigo.gs)
-const C={id:0,fSol:1,solId:2,solNom:3,prov:4,cat:5,concepto:6,monto:7,mon:8,forma:9,fReq:10,factura:11,liga:12,urg:13,est:14,autPor:15,fAut:16,motivo:17,fPago:18,ref:19,notas:20,depto:21,provId:22,rfc:23,clabe:24,banco:25,cot:26,comp:27,pagPor:28};
+const C={id:0,fSol:1,solId:2,solNom:3,prov:4,cat:5,concepto:6,monto:7,mon:8,forma:9,fReq:10,factura:11,liga:12,urg:13,est:14,autPor:15,fAut:16,motivo:17,fPago:18,ref:19,notas:20,depto:21,provId:22,rfc:23,clabe:24,banco:25,cot:26,comp:27,pagPor:28,listaPor:29,fLista:30};
 
 const money=n=>(isNaN(n)||n===''||n==null)?'–':Number(n).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
 const num=v=>{const x=parseFloat(String(v).replace(/[^0-9.\-]/g,''));return isNaN(x)?0:x;};
@@ -250,7 +253,11 @@ const NIVELES_VALIDOS=['superfull','full','lider'];
 function esDireccion(){ return SESSION && SESSION.nivel==='superfull'; }
 function esAdmin(){ return SESSION && norm(SESSION.rolEspecial)==='administracion'; }
 function puedePagar(){ return esAdmin() || (SESSION && SESSION.nivel==='full'); }
-function veTodo(){ return SESSION && (SESSION.nivel==='superfull'||SESSION.nivel==='full'||esAdmin()); }
+function veTodo(){ return SESSION && (SESSION.nivel==='superfull'||SESSION.nivel==='full'||esAdmin()||editaTodo()); }
+// Dirección y Aida (sinVentana) editan y agregan soportes aunque ya esté autorizado o pagado.
+function editaTodo(){ return !!(CATS&&CATS.sinVentana); }
+function puedeEditar(r){const e=r[C.est];if(e==='Rechazado'||e==='Cancelado')return false;return editaTodo()||(e==='Pendiente'&&String(r[C.solId])===String(SESSION.id));}
+function btnEditar(r){return puedeEditar(r)?`<button class="mini-btn info" onclick="editar('${esc(r[C.id])}')">${r[C.est]==='Pendiente'?'Editar':'Editar / soportes'}</button>`:'';}
 function editaProveedores(){ return veTodo(); }
 function rolLabel(){
   if(esDireccion())return 'Dirección';
@@ -353,6 +360,7 @@ async function cargarTodo(){
     try{renderNueva();applyPrefillFromURL();}
     catch(e){document.getElementById('nuevaBody').innerHTML=`<div class="errbox">No se pudo mostrar el formulario: ${esc(e.message)}. Recarga la página (Ctrl+Shift+R).</div>`;}
     revisarVersion();
+    if(PAGOS.length){try{renderMias();renderHistorial();}catch(e){}} // botones de edición dependen de CATS
   })]);
 }
 async function cargarPagos(){
@@ -406,7 +414,8 @@ let CONC_DEPTO='';
 function renderConcentrado(){
   const el=document.getElementById('concentradoBody');
   const pend=PAGOS.filter(r=>r[C.est]==='Pendiente');
-  const aut=PAGOS.filter(r=>r[C.est]==='Autorizado');
+  const aut=PAGOS.filter(r=>r[C.est]==='Autorizado'||r[C.est]==='En lista');
+  const nLista=aut.filter(r=>r[C.est]==='En lista').length;
   const mes=hoyMX().slice(0,7);
   const pagMes=PAGOS.filter(r=>r[C.est]==='Pagado'&&String(r[C.fPago]).slice(0,7)===mes);
   const urg=pend.filter(r=>r[C.urg]==='Urgente');
@@ -418,7 +427,7 @@ function renderConcentrado(){
   let html=`<div class="kpis">
     ${kpi('Por autorizar',sumaTxt(pend),pend.length+' solicitud(es)')}
     ${kpi('Urgentes',sumaTxt(urg),urg.length+' solicitud(es)')}
-    ${kpi('Autorizado por pagar',sumaTxt(aut),aut.length+' en Administración')}
+    ${kpi('Autorizado por pagar',sumaTxt(aut),aut.length+' en Administración · '+nLista+' en lista')}
     ${kpi('Pagado este mes',sumaTxt(pagMes),pagMes.length+' pago(s)')}
   </div>`;
   if(!pend.length){
@@ -446,7 +455,7 @@ function renderConcentrado(){
   }
   if(aut.length){
     html+=`<div class="section-eyebrow">Autorizado · esperando pago de Administración (${aut.length})</div>
-      <table class="tabla-mini">${aut.sort((a,b)=>String(a[C.fReq]).localeCompare(String(b[C.fReq]))).map(r=>`<tr><td>${esc(r[C.id])}</td><td>${esc(r[C.prov])}</td><td>${fReqHtml(r[C.fReq])}</td><td class="num">${fmtR(r)}</td></tr>`).join('')}</table>`;
+      <table class="tabla-mini">${aut.sort((a,b)=>String(a[C.fReq]).localeCompare(String(b[C.fReq]))).map(r=>`<tr><td>${esc(r[C.id])}</td><td>${esc(r[C.prov])}</td><td>${fReqHtml(r[C.fReq])}</td><td>${pill(r[C.est])}</td><td class="num">${fmtR(r)}</td></tr>`).join('')}</table>`;
   }
   el.innerHTML=html;
 }
@@ -480,24 +489,53 @@ async function rechazar(id){
 }
 
 // ————— Por pagar (Administración) —————
-function renderPorPagar(){
-  const el=document.getElementById('porpagarBody');
-  const aut=PAGOS.filter(r=>r[C.est]==='Autorizado').sort((a,b)=>(a[C.urg]==='Urgente'?0:1)-(b[C.urg]==='Urgente'?0:1)||String(a[C.fReq]||'9').localeCompare(String(b[C.fReq]||'9')));
-  const sinFact=PAGOS.filter(r=>r[C.est]==='Pagado'&&!r[C.factura]&&!r[C.liga]);
-  const paga=puedePagar();
-  let html=`<div class="kpis">${kpi('Por pagar',sumaTxt(aut),aut.length+' autorizado(s)')}${kpi('Efectivo a preparar',sumaTxt(aut.filter(r=>r[C.forma]==='Efectivo')))}${kpi('Pagados sin factura',sinFact.length,sumaTxt(sinFact))}</div>`;
-  if(!aut.length)html+='<div class="empty">Nada autorizado pendiente de pago.</div>';
-  else html+=`<div class="cards">${aut.map(r=>`<div class="pcard ${r[C.urg]==='Urgente'?'urg':''} ${monDe(r)!=='MXN'?'fx mon-bg-'+monDe(r):''}">
-      <div><h3>${esc(r[C.prov])}</h3><div class="sub">${esc(r[C.id])} · ${esc(r[C.concepto])} · ${esc(r[C.depto]||'')} · solicitó ${esc(r[C.solNom])}</div>
-      <div class="sub">Requerido ${fReqHtml(r[C.fReq])} ${r[C.urg]==='Urgente'?'· <b class="venc">URGENTE</b>':''} · autorizó ${esc(r[C.autPor])}</div>${docs(r)}</div>
+// Autorizado → (Administración lo mete al listado del banco) → En lista → Registrar pago → Pagado
+let SELP={};
+function ordenPago(a,b){return (a[C.urg]==='Urgente'?0:1)-(b[C.urg]==='Urgente'?0:1)||String(a[C.fReq]||'9').localeCompare(String(b[C.fReq]||'9'));}
+function cardPago(r,paga,enLista){
+  const id=esc(r[C.id]);
+  return `<div class="pcard ${r[C.urg]==='Urgente'?'urg':''} ${monDe(r)!=='MXN'?'fx mon-bg-'+monDe(r):''} ${enLista?'enlista':''}">
+      <div><h3>${!enLista&&paga?`<input type="checkbox" class="selp" ${SELP[r[C.id]]?'checked':''} onchange="selPago('${id}',this.checked)"> `:''}${esc(r[C.prov])}</h3><div class="sub">${id} · ${esc(r[C.concepto])} · ${esc(r[C.depto]||'')} · solicitó ${esc(r[C.solNom])}</div>
+      <div class="sub">Requerido ${fReqHtml(r[C.fReq])} ${r[C.urg]==='Urgente'?'· <b class="venc">URGENTE</b>':''} · autorizó ${esc(r[C.autPor])}</div>
+      ${enLista?`<div class="sub"><span class="pill p-lista">En lista</span> ${esc(r[C.listaPor]||'')} · ${esc(r[C.fLista]||'')}</div>`:''}${docs(r)}</div>
       <div class="monto">${fmtR(r)}<div class="sub" style="text-align:right">${esc(r[C.forma])}</div></div>
       ${monDe(r)!=='MXN'?`<div class="pay-warn" style="grid-column:1/-1">⚠ Pagar en <b>${MON_NOMBRE[monDe(r)]} (${monDe(r)})</b> — no en pesos</div>`:''}
       <div class="bank">${r[C.forma]==='Transferencia'?`<span>${ctaLbl(r[C.clabe])} <b>${esc(r[C.clabe])}</b> <button class="copy" onclick="copiar('${esc(r[C.clabe])}',this)">Copiar</button></span><span>${esc(r[C.banco]||'Banco no indicado')}</span>`:`<span>Pago en ${esc(r[C.forma]).toLowerCase()}</span>`}<span>${r[C.rfc]?'RFC '+esc(r[C.rfc]):'Sin RFC'}</span>
-      ${paga?`<button class="mini-btn ok" style="margin-left:auto" onclick="modalPagar('${esc(r[C.id])}')">Registrar pago</button>`:''}</div>
-    </div>`).join('')}</div>`;
+      ${paga?(enLista
+        ?`<span style="margin-left:auto;display:flex;gap:6px"><button class="mini-btn ghost" onclick="enLista(['${id}'],true)">Quitar de la lista</button><button class="mini-btn ok" onclick="modalPagar('${id}')">Registrar pago</button></span>`
+        :`<span style="margin-left:auto;display:flex;gap:6px"><button class="mini-btn" onclick="enLista(['${id}'])">Agregar a lista</button><button class="mini-btn ghost" onclick="modalPagar('${id}')">Registrar pago</button></span>`):''}</div>
+    </div>`;
+}
+function renderPorPagar(){
+  const el=document.getElementById('porpagarBody');
+  const aut=PAGOS.filter(r=>r[C.est]==='Autorizado').sort(ordenPago);
+  const lista=PAGOS.filter(r=>r[C.est]==='En lista').sort(ordenPago);
+  const sinFact=PAGOS.filter(r=>r[C.est]==='Pagado'&&!r[C.factura]&&!r[C.liga]);
+  const paga=puedePagar();
+  Object.keys(SELP).forEach(k=>{if(!aut.find(r=>r[C.id]===k))delete SELP[k];});
+  const todos=aut.concat(lista);
+  let html=`<div class="kpis">${kpi('Por meter a lista',sumaTxt(aut),aut.length+' autorizado(s)')}${kpi('En lista · por confirmar',sumaTxt(lista),lista.length+' pago(s)')}${kpi('Efectivo a preparar',sumaTxt(todos.filter(r=>r[C.forma]==='Efectivo')))}${kpi('Pagados sin factura',sinFact.length,sumaTxt(sinFact))}</div>`;
+  html+=`<div class="section-eyebrow">Autorizado · falta meter a lista (${aut.length})${paga&&aut.length?` <button class="linkbtn" onclick="selPagosTodos(${aut.every(r=>SELP[r[C.id]])?'false':'true'})">${aut.every(r=>SELP[r[C.id]])?'Quitar selección':'Seleccionar todos'}</button>`:''}</div>`;
+  html+=aut.length?`<div class="cards">${aut.map(r=>cardPago(r,paga,false)).join('')}</div>`:'<div class="empty">Todo lo autorizado ya está en lista o pagado.</div>';
+  if(paga){const ids=Object.keys(SELP),sel=aut.filter(r=>SELP[r[C.id]]);
+    html+=`<div class="selbar ${ids.length?'':'hidden'}"><span>${ids.length} seleccionado(s)</span><b>${sumaTxt(sel)}</b><button class="cap-btn" onclick="enLista(Object.keys(SELP))">Agregar a lista</button></div>`;}
+  if(lista.length)html+=`<div class="section-eyebrow">En lista · falta registrar pago (${lista.length})</div><div class="cards">${lista.map(r=>cardPago(r,paga,true)).join('')}</div>`;
   if(sinFact.length)html+=`<div class="section-eyebrow">Pagados · falta factura (${sinFact.length})</div>
     <table class="tabla-mini">${sinFact.map(r=>`<tr><td>${esc(r[C.id])}</td><td>${esc(r[C.prov])}</td><td>${esc(r[C.solNom])}</td><td class="num">${fmtR(r)}</td><td><button class="linkbtn" onclick="modalFactura('${esc(r[C.id])}')">+ Factura</button></td></tr>`).join('')}</table>`;
   el.innerHTML=html;
+}
+function selPago(id,on){if(on)SELP[id]=1;else delete SELP[id];renderPorPagar();}
+function selPagosTodos(on){PAGOS.filter(r=>r[C.est]==='Autorizado').forEach(r=>{if(on)SELP[r[C.id]]=1;else delete SELP[r[C.id]];});renderPorPagar();}
+async function enLista(ids,quitar){
+  if(!ids.length)return;
+  if(quitar&&!confirm('¿Quitar de la lista? Regresa a "Autorizado".'))return;
+  try{
+    const j=await api('pagos_en_lista',{ids,quitar:!!quitar});
+    if(!j.ok){alert(j.error);return;}
+    if(!quitar)SELP={};
+    if(j.omitidos)alert(j.omitidos+' ya habían cambiado de estatus y se omitieron.');
+    cargarPagos();
+  }catch(e){alert('No se pudo procesar.');}
 }
 function copiar(t,btn){navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>{btn.textContent='✓';setTimeout(()=>btn.textContent='Copiar',1200);});}
 // ————— Archivos: se leen en el navegador y viajan al servidor, que los guarda en Drive —————
@@ -598,6 +636,7 @@ function renderNueva(){
   const mon=r?(r[C.mon]||'MXN'):'MXN';
   document.getElementById('nuevaBody').innerHTML=`
     <div class="section-eyebrow">${r?'Editar solicitud '+esc(r[C.id]):'Nueva solicitud de pago'}</div>
+    ${r&&r[C.est]!=='Pendiente'?`<div class="banner warn">Este pago ya está <b>${esc(r[C.est])}</b>. Los cambios quedan registrados en Notas${esDireccion()?'':' y si cambias monto, moneda o proveedor se avisa a Dirección'}.</div>`:''}
     ${r?'':(ab?`<div class="banner ok">Recepción de solicitudes abierta · de sábado 00:00 a miércoles 12:00 pm.</div>`:`<div class="banner warn">Fuera de horario. Las solicitudes se reciben de <b>sábado (00:00) a miércoles 12:00 pm</b>. Puedes llenarla, pero no se enviará hasta que abra la ventana.</div>`)}
     <div class="cap-form">
       <div class="cap-grid">
@@ -617,6 +656,7 @@ function renderNueva(){
         <div class="fld"><label>Urgencia</label><select id="pUrgencia"><option>Normal</option><option${r&&r[C.urg]==='Urgente'?' selected':''}>Urgente</option></select></div>
         <div class="cap-full">${campoArchivo('pCotFile','Cotización (PDF o foto) · recomendada',r?r[C.cot]:'')}</div>
         <div>${campoArchivo('pFactFile','Factura (PDF, XML o foto) · puede llegar después',r?r[C.liga]:'')}</div>
+        ${r&&r[C.est]!=='Pendiente'?`<div class="cap-full">${campoArchivo('pCompFile','Comprobante de pago (PDF o foto)',r[C.comp])}</div>`:''}
         <div class="fld"><label>Folio de factura (si ya la tienes)</label><input id="pFactura" placeholder="Opcional" value="${v('factura')}"></div>
         <div class="fld cap-full"><label>Notas para Dirección</label><textarea id="pNotas" rows="2" placeholder="Opcional">${v('notas')}</textarea></div>
       </div>
@@ -691,7 +731,7 @@ async function enviarPago(){
   if(monedaSel()!=='MXN'&&!confirm('Esta solicitud es en '+MON_NOMBRE[monedaSel()]+' ('+monedaSel()+'): '+MON_SIMB[monedaSel()]+money(monto)+'. ¿Es correcto?'))return;
   btn.disabled=true;
   try{
-    const archivos=await leerArchivos([['pCotFile','cotizacion'],['pFactFile','factura']]);
+    const archivos=await leerArchivos([['pCotFile','cotizacion'],['pFactFile','factura'],['pCompFile','comprobante']]);
     const body={proveedorId:p[0],proveedor:p[1],concepto:val('pConcepto'),monto,moneda:monedaSel(),formaPago:val('pForma'),
       categoria:val('pCategoria'),departamento:deptoActual(),fechaRequerida:val('pFecha'),urgencia:val('pUrgencia'),
       factura:val('pFactura'),notas:val('pNotas'),archivos};
@@ -719,7 +759,7 @@ function renderMias(){
   const el=document.getElementById('miasBody');
   const mias=PAGOS.filter(r=>String(r[C.solId])===String(SESSION.id));
   if(!mias.length){el.innerHTML='<div class="empty">Aún no has enviado solicitudes de pago.</div>';return;}
-  const pend=mias.filter(r=>r[C.est]==='Pendiente'),aut=mias.filter(r=>r[C.est]==='Autorizado');
+  const pend=mias.filter(r=>r[C.est]==='Pendiente'),aut=mias.filter(r=>r[C.est]==='Autorizado'||r[C.est]==='En lista');
   el.innerHTML=`<div class="kpis">${kpi('En revisión de Dirección',sumaTxt(pend),pend.length+' solicitud(es)')}${kpi('Autorizado, por pagar',sumaTxt(aut),aut.length+' solicitud(es)')}</div>
   <div style="overflow-x:auto"><table class="aud"><thead><tr><th>ID · fecha</th><th>Proveedor</th><th>Concepto</th><th>Monto</th><th>Estatus</th><th>Docs</th><th></th></tr></thead><tbody>
   ${mias.map(r=>{
@@ -727,7 +767,7 @@ function renderMias(){
     return `<tr><td>${esc(r[C.id])}<div class="sub">${esc(r[C.fSol])}</div></td><td>${esc(r[C.prov])}</td><td>${esc(r[C.concepto])}</td><td class="num">${fmtR(r)}</td>
     <td>${pill(e)}${e==='Rechazado'&&r[C.motivo]?`<div class="sub">${esc(r[C.motivo])}</div>`:''}${e==='Pagado'?`<div class="sub">${esc(r[C.fPago])}</div>`:''}</td>
     <td>${docs(r)}</td>
-    <td><div class="row-actions">${e==='Pendiente'?`<button class="mini-btn info" onclick="editar('${esc(r[C.id])}')">Editar</button><button class="mini-btn ghost" onclick="cancelar('${esc(r[C.id])}')">Cancelar</button>`:''}${vivo&&!r[C.factura]&&!r[C.liga]?`<button class="mini-btn ghost" onclick="modalFactura('${esc(r[C.id])}')">+ Factura</button>`:''}</div></td></tr>`;}).join('')}
+    <td><div class="row-actions">${btnEditar(r)}${e==='Pendiente'?`<button class="mini-btn ghost" onclick="cancelar('${esc(r[C.id])}')">Cancelar</button>`:''}${vivo&&!r[C.factura]&&!r[C.liga]?`<button class="mini-btn ghost" onclick="modalFactura('${esc(r[C.id])}')">+ Factura</button>`:''}</div></td></tr>`;}).join('')}
   </tbody></table></div>`;
 }
 function editar(id){EDITANDO=PAGOS.find(r=>r[C.id]===id);renderNueva();switchView('nueva');window.scrollTo(0,0);}
@@ -753,10 +793,10 @@ function renderHistorial(){
   document.getElementById('historialKpis').innerHTML=`<div class="kpis">${kpi('Pagado en el rango',sumaTxt(pag),pag.length+' pago(s)')}${kpi('Solicitado (sin rechazos)',sumaTxt(vivos))}${kpi('Categoría top (MXN)','<span style="font-size:15px">'+esc(top)+'</span>','$'+money(tv))}</div>`;
   if(!filas.length){el.innerHTML='<div class="empty">Sin resultados para ese filtro.</div>';return;}
   el.innerHTML=`<div style="overflow-x:auto"><table class="aud" id="histTable"><thead><tr>
-    <th>ID</th><th>Fecha</th><th>Depto</th><th>Proveedor</th><th>Concepto</th><th>Monto</th><th>Forma</th><th>Estatus</th><th>Autorizó</th><th>Pago</th><th class="no-pdf">Docs</th>
+    <th>ID</th><th>Fecha</th><th>Depto</th><th>Proveedor</th><th>Concepto</th><th>Monto</th><th>Forma</th><th>Estatus</th><th>Autorizó</th><th>Pago</th><th class="no-pdf">Docs</th>${editaTodo()?'<th class="no-pdf"></th>':''}
   </tr></thead><tbody>${filas.map(r=>`<tr><td>${esc(r[C.id])}</td><td>${esc(r[C.fSol])}</td><td>${esc(r[C.depto])}</td><td>${esc(r[C.prov])}</td><td>${esc(r[C.concepto])}</td>
     <td class="num">${fmtR(r)}</td><td>${esc(r[C.forma])}</td><td>${pill(r[C.est])}${r[C.est]==='Rechazado'&&r[C.motivo]?`<div class="sub">${esc(r[C.motivo])}</div>`:''}</td>
-    <td>${esc(r[C.autPor]||'–')}</td><td>${r[C.fPago]?esc(r[C.fPago])+(r[C.ref]?' · '+esc(r[C.ref]):''):'–'}</td><td class="no-pdf">${docs(r)}</td></tr>`).join('')}</tbody></table></div>`;
+    <td>${esc(r[C.autPor]||'–')}</td><td>${r[C.fPago]?esc(r[C.fPago])+(r[C.ref]?' · '+esc(r[C.ref]):''):'–'}</td><td class="no-pdf">${docs(r)}</td>${editaTodo()?`<td class="no-pdf">${btnEditar(r)}</td>`:''}</tr>`).join('')}</tbody></table></div>`;
 }
 function pdfHistorial(){
   const el=document.getElementById('historialBody');
@@ -773,8 +813,8 @@ function pdfHistorial(){
 }
 function csvHistorial(){
   const filas=filtrarHistorial();if(!filas.length){alert('No hay datos para ese filtro.');return;}
-  const head=['ID','FechaSolicitud','Departamento','Solicitó','Proveedor','RFC','Categoría','Concepto','Monto','Moneda','Forma','CLABE','Banco','FechaRequerida','Urgencia','Estatus','Autorizó','FechaAutorización','Motivo','FechaPago','Referencia','Factura','LigaFactura','Cotización','Comprobante','PagadoPor'];
-  const k=['id','fSol','depto','solNom','prov','rfc','cat','concepto','monto','mon','forma','clabe','banco','fReq','urg','est','autPor','fAut','motivo','fPago','ref','factura','liga','cot','comp','pagPor'];
+  const head=['ID','FechaSolicitud','Departamento','Solicitó','Proveedor','RFC','Categoría','Concepto','Monto','Moneda','Forma','CLABE','Banco','FechaRequerida','Urgencia','Estatus','Autorizó','FechaAutorización','Motivo','FechaPago','Referencia','Factura','LigaFactura','Cotización','Comprobante','PagadoPor','EnListaPor','FechaEnLista'];
+  const k=['id','fSol','depto','solNom','prov','rfc','cat','concepto','monto','mon','forma','clabe','banco','fReq','urg','est','autPor','fAut','motivo','fPago','ref','factura','liga','cot','comp','pagPor','listaPor','fLista'];
   const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
   const csv='﻿'+[head.map(q).join(',')].concat(filas.map(r=>k.map(x=>x==='clabe'&&r[C.clabe]?q('\t'+r[C.clabe]):q(r[C[x]])).join(','))).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='pagos_'+val('hDesde')+'_'+val('hHasta')+'.csv';a.click();
@@ -787,9 +827,10 @@ async function cargarCats(){
   try{const j=await apiGet({accion:'pagos_categorias_list',id:SESSION.id,pin:SESSION.pin});if(j.ok){CATS=j;if(j.aviso)ERR_MATRIZ=j.aviso;}else ERR_MATRIZ=j.error||'';}
   catch(e){ERR_MATRIZ='Sin conexión con el servidor.';}
   if(!CATS)CATS={porDepto:{},general:['OTROS'],deptos:[]};
+  if(editaTodo())document.querySelectorAll('nav.tabs button[data-rol=ve]').forEach(b=>b.classList.remove('hidden'));
 }
 // Avisa si el servidor (Apps Script) publicado no es la versión que esta página espera.
-const VERSION_ESPERADA='pagos-v3.2';
+const VERSION_ESPERADA='pagos-v3.4';
 async function revisarVersion(){
   let v='';try{const j=await apiGet({accion:'version'});v=j&&j.version||'';}catch(e){}
   if(v===VERSION_ESPERADA&&!ERR_MATRIZ)return;
