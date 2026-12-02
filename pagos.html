@@ -253,7 +253,11 @@ const NIVELES_VALIDOS=['superfull','full','lider'];
 function esDireccion(){ return SESSION && SESSION.nivel==='superfull'; }
 function esAdmin(){ return SESSION && norm(SESSION.rolEspecial)==='administracion'; }
 function puedePagar(){ return esAdmin() || (SESSION && SESSION.nivel==='full'); }
-function veTodo(){ return SESSION && (SESSION.nivel==='superfull'||SESSION.nivel==='full'||esAdmin()); }
+function veTodo(){ return SESSION && (SESSION.nivel==='superfull'||SESSION.nivel==='full'||esAdmin()||editaTodo()); }
+// Dirección y Aida (sinVentana) editan y agregan soportes aunque ya esté autorizado o pagado.
+function editaTodo(){ return !!(CATS&&CATS.sinVentana); }
+function puedeEditar(r){const e=r[C.est];if(e==='Rechazado'||e==='Cancelado')return false;return editaTodo()||(e==='Pendiente'&&String(r[C.solId])===String(SESSION.id));}
+function btnEditar(r){return puedeEditar(r)?`<button class="mini-btn info" onclick="editar('${esc(r[C.id])}')">${r[C.est]==='Pendiente'?'Editar':'Editar / soportes'}</button>`:'';}
 function editaProveedores(){ return veTodo(); }
 function rolLabel(){
   if(esDireccion())return 'Dirección';
@@ -356,6 +360,7 @@ async function cargarTodo(){
     try{renderNueva();applyPrefillFromURL();}
     catch(e){document.getElementById('nuevaBody').innerHTML=`<div class="errbox">No se pudo mostrar el formulario: ${esc(e.message)}. Recarga la página (Ctrl+Shift+R).</div>`;}
     revisarVersion();
+    if(PAGOS.length){try{renderMias();renderHistorial();}catch(e){}} // botones de edición dependen de CATS
   })]);
 }
 async function cargarPagos(){
@@ -631,6 +636,7 @@ function renderNueva(){
   const mon=r?(r[C.mon]||'MXN'):'MXN';
   document.getElementById('nuevaBody').innerHTML=`
     <div class="section-eyebrow">${r?'Editar solicitud '+esc(r[C.id]):'Nueva solicitud de pago'}</div>
+    ${r&&r[C.est]!=='Pendiente'?`<div class="banner warn">Este pago ya está <b>${esc(r[C.est])}</b>. Los cambios quedan registrados en Notas${esDireccion()?'':' y si cambias monto, moneda o proveedor se avisa a Dirección'}.</div>`:''}
     ${r?'':(ab?`<div class="banner ok">Recepción de solicitudes abierta · de sábado 00:00 a miércoles 12:00 pm.</div>`:`<div class="banner warn">Fuera de horario. Las solicitudes se reciben de <b>sábado (00:00) a miércoles 12:00 pm</b>. Puedes llenarla, pero no se enviará hasta que abra la ventana.</div>`)}
     <div class="cap-form">
       <div class="cap-grid">
@@ -650,6 +656,7 @@ function renderNueva(){
         <div class="fld"><label>Urgencia</label><select id="pUrgencia"><option>Normal</option><option${r&&r[C.urg]==='Urgente'?' selected':''}>Urgente</option></select></div>
         <div class="cap-full">${campoArchivo('pCotFile','Cotización (PDF o foto) · recomendada',r?r[C.cot]:'')}</div>
         <div>${campoArchivo('pFactFile','Factura (PDF, XML o foto) · puede llegar después',r?r[C.liga]:'')}</div>
+        ${r&&r[C.est]!=='Pendiente'?`<div class="cap-full">${campoArchivo('pCompFile','Comprobante de pago (PDF o foto)',r[C.comp])}</div>`:''}
         <div class="fld"><label>Folio de factura (si ya la tienes)</label><input id="pFactura" placeholder="Opcional" value="${v('factura')}"></div>
         <div class="fld cap-full"><label>Notas para Dirección</label><textarea id="pNotas" rows="2" placeholder="Opcional">${v('notas')}</textarea></div>
       </div>
@@ -724,7 +731,7 @@ async function enviarPago(){
   if(monedaSel()!=='MXN'&&!confirm('Esta solicitud es en '+MON_NOMBRE[monedaSel()]+' ('+monedaSel()+'): '+MON_SIMB[monedaSel()]+money(monto)+'. ¿Es correcto?'))return;
   btn.disabled=true;
   try{
-    const archivos=await leerArchivos([['pCotFile','cotizacion'],['pFactFile','factura']]);
+    const archivos=await leerArchivos([['pCotFile','cotizacion'],['pFactFile','factura'],['pCompFile','comprobante']]);
     const body={proveedorId:p[0],proveedor:p[1],concepto:val('pConcepto'),monto,moneda:monedaSel(),formaPago:val('pForma'),
       categoria:val('pCategoria'),departamento:deptoActual(),fechaRequerida:val('pFecha'),urgencia:val('pUrgencia'),
       factura:val('pFactura'),notas:val('pNotas'),archivos};
@@ -760,7 +767,7 @@ function renderMias(){
     return `<tr><td>${esc(r[C.id])}<div class="sub">${esc(r[C.fSol])}</div></td><td>${esc(r[C.prov])}</td><td>${esc(r[C.concepto])}</td><td class="num">${fmtR(r)}</td>
     <td>${pill(e)}${e==='Rechazado'&&r[C.motivo]?`<div class="sub">${esc(r[C.motivo])}</div>`:''}${e==='Pagado'?`<div class="sub">${esc(r[C.fPago])}</div>`:''}</td>
     <td>${docs(r)}</td>
-    <td><div class="row-actions">${e==='Pendiente'?`<button class="mini-btn info" onclick="editar('${esc(r[C.id])}')">Editar</button><button class="mini-btn ghost" onclick="cancelar('${esc(r[C.id])}')">Cancelar</button>`:''}${vivo&&!r[C.factura]&&!r[C.liga]?`<button class="mini-btn ghost" onclick="modalFactura('${esc(r[C.id])}')">+ Factura</button>`:''}</div></td></tr>`;}).join('')}
+    <td><div class="row-actions">${btnEditar(r)}${e==='Pendiente'?`<button class="mini-btn ghost" onclick="cancelar('${esc(r[C.id])}')">Cancelar</button>`:''}${vivo&&!r[C.factura]&&!r[C.liga]?`<button class="mini-btn ghost" onclick="modalFactura('${esc(r[C.id])}')">+ Factura</button>`:''}</div></td></tr>`;}).join('')}
   </tbody></table></div>`;
 }
 function editar(id){EDITANDO=PAGOS.find(r=>r[C.id]===id);renderNueva();switchView('nueva');window.scrollTo(0,0);}
@@ -786,10 +793,10 @@ function renderHistorial(){
   document.getElementById('historialKpis').innerHTML=`<div class="kpis">${kpi('Pagado en el rango',sumaTxt(pag),pag.length+' pago(s)')}${kpi('Solicitado (sin rechazos)',sumaTxt(vivos))}${kpi('Categoría top (MXN)','<span style="font-size:15px">'+esc(top)+'</span>','$'+money(tv))}</div>`;
   if(!filas.length){el.innerHTML='<div class="empty">Sin resultados para ese filtro.</div>';return;}
   el.innerHTML=`<div style="overflow-x:auto"><table class="aud" id="histTable"><thead><tr>
-    <th>ID</th><th>Fecha</th><th>Depto</th><th>Proveedor</th><th>Concepto</th><th>Monto</th><th>Forma</th><th>Estatus</th><th>Autorizó</th><th>Pago</th><th class="no-pdf">Docs</th>
+    <th>ID</th><th>Fecha</th><th>Depto</th><th>Proveedor</th><th>Concepto</th><th>Monto</th><th>Forma</th><th>Estatus</th><th>Autorizó</th><th>Pago</th><th class="no-pdf">Docs</th>${editaTodo()?'<th class="no-pdf"></th>':''}
   </tr></thead><tbody>${filas.map(r=>`<tr><td>${esc(r[C.id])}</td><td>${esc(r[C.fSol])}</td><td>${esc(r[C.depto])}</td><td>${esc(r[C.prov])}</td><td>${esc(r[C.concepto])}</td>
     <td class="num">${fmtR(r)}</td><td>${esc(r[C.forma])}</td><td>${pill(r[C.est])}${r[C.est]==='Rechazado'&&r[C.motivo]?`<div class="sub">${esc(r[C.motivo])}</div>`:''}</td>
-    <td>${esc(r[C.autPor]||'–')}</td><td>${r[C.fPago]?esc(r[C.fPago])+(r[C.ref]?' · '+esc(r[C.ref]):''):'–'}</td><td class="no-pdf">${docs(r)}</td></tr>`).join('')}</tbody></table></div>`;
+    <td>${esc(r[C.autPor]||'–')}</td><td>${r[C.fPago]?esc(r[C.fPago])+(r[C.ref]?' · '+esc(r[C.ref]):''):'–'}</td><td class="no-pdf">${docs(r)}</td>${editaTodo()?`<td class="no-pdf">${btnEditar(r)}</td>`:''}</tr>`).join('')}</tbody></table></div>`;
 }
 function pdfHistorial(){
   const el=document.getElementById('historialBody');
@@ -820,9 +827,10 @@ async function cargarCats(){
   try{const j=await apiGet({accion:'pagos_categorias_list',id:SESSION.id,pin:SESSION.pin});if(j.ok){CATS=j;if(j.aviso)ERR_MATRIZ=j.aviso;}else ERR_MATRIZ=j.error||'';}
   catch(e){ERR_MATRIZ='Sin conexión con el servidor.';}
   if(!CATS)CATS={porDepto:{},general:['OTROS'],deptos:[]};
+  if(editaTodo())document.querySelectorAll('nav.tabs button[data-rol=ve]').forEach(b=>b.classList.remove('hidden'));
 }
 // Avisa si el servidor (Apps Script) publicado no es la versión que esta página espera.
-const VERSION_ESPERADA='pagos-v3.3';
+const VERSION_ESPERADA='pagos-v3.4';
 async function revisarVersion(){
   let v='';try{const j=await apiGet({accion:'version'});v=j&&j.version||'';}catch(e){}
   if(v===VERSION_ESPERADA&&!ERR_MATRIZ)return;
