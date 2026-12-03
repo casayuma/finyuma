@@ -1819,23 +1819,39 @@ async function cargarPorRecibir(){
   const filas=POR_RECIBIR_FILAS;
   if(!filas.length){ el.innerHTML='<div class="section-eyebrow">Por recibir</div><div class="empty">No tienes productos pendientes de recibir. Ya puedes hacer pedidos.</div><div id="porRecibirMsg"></div>'; return; }
   el.innerHTML=`<div class="section-eyebrow">Por recibir</div>
-    <div class="note" style="margin-top:0">Compras ya compró esto. Marca lo que te llegó. Si algo no llegó, márcalo "No llegó" y regresa a Compras para conseguirlo.</div>
+    <div class="note" style="margin-top:0">Compras ya compró esto. Revisa la columna <b>Llegó</b>: si llegó menos (o más) de lo pedido, corrige el número antes de marcarlo. Si no llegó nada, usa "No llegó" y regresa a Compras.</div>
     <div class="row-actions" style="margin:10px 0 14px;flex-wrap:wrap">
       <button class="cap-btn" style="padding:9px 16px" onclick="recibirTodo()">✓ Todo llegó (${filas.length})</button>
       <button class="cap-btn sec" style="padding:9px 16px" id="btnRecSel" onclick="recibirSeleccion('marcarRecibida')" disabled>✓ Llegaron los seleccionados</button>
       <button class="cap-btn sec" style="padding:9px 16px" id="btnNoLlegoSel" onclick="recibirSeleccion('noLlego')" disabled>✗ No llegaron los seleccionados</button>
     </div>
     <div style="overflow-x:auto"><table class="aud"><thead><tr>
-      <th><input type="checkbox" onchange="selTodosRecibir(this.checked)"></th><th>Artículo</th><th>Cant.</th><th>Comprado</th><th>Pedido</th><th>Acción</th>
+      <th><input type="checkbox" onchange="selTodosRecibir(this.checked)"></th><th>Artículo</th><th>Pedido</th><th>Llegó</th><th>Comprado</th><th>Pedido #</th><th>Acción</th>
     </tr></thead><tbody>${filas.map(r=>`<tr>
       <td><input type="checkbox" class="chkRec" value="${r[0]}" onchange="selRecibir('${r[0]}',this.checked)"></td>
       <td>${escapeHtml(r[6])}${r[25]?`<div style="font-size:10.5px;color:var(--text-secondary)">${escapeHtml(r[25])}</div>`:''}</td>
       <td class="num">${r[8]}${r[9]?' '+escapeHtml(r[9]):''}</td>
+      <td><input type="number" class="cat-qty rec-cant" style="width:84px;font-size:15px" min="0" step="any" inputmode="decimal"
+        id="rc_${escapeHtml(String(r[0]))}" data-pedida="${num(r[8])}" value="${num(r[8])}" oninput="marcarDiferencia(this)"></td>
       <td>${escapeHtml(r[20]||'')}</td><td>${escapeHtml(r[1]||'')}</td>
       <td><div class="row-actions"><button class="mini-btn ok" onclick="recibirIds(['${r[0]}'],'marcarRecibida')">Llegó</button>
         <button class="mini-btn bad" onclick="recibirIds(['${r[0]}'],'noLlego')">No llegó</button></div></td>
     </tr>`).join('')}</tbody></table></div>
     <div id="porRecibirMsg"></div>`;
+}
+// dic-2026: la celda se pinta si lo que llegó es distinto a lo pedido.
+function marcarDiferencia(inp){
+  const v=inp.value===''?NaN:Number(inp.value), p=Number(inp.dataset.pedida);
+  inp.style.background = (isNaN(v)||v===p) ? '' : (v<p ? '#f2e6cf' : '#dce7ea');
+}
+function cantidadesRecibidas(ids){
+  const out={}, malos=[];
+  ids.forEach(id=>{
+    const inp=document.getElementById('rc_'+id); if(!inp) return;
+    const v=inp.value===''?NaN:Number(inp.value);
+    if(isNaN(v) || v<0) malos.push(id); else out[id]=v;
+  });
+  return {out, malos};
 }
 function selRecibir(id,on){ on?SEL_RECIBIR.add(id):SEL_RECIBIR.delete(id);
   ['btnRecSel','btnNoLlegoSel'].forEach(b=>{const x=document.getElementById(b); if(x) x.disabled=!SEL_RECIBIR.size;}); }
@@ -1844,11 +1860,21 @@ function recibirTodo(){ return recibirIds(POR_RECIBIR_FILAS.map(r=>String(r[0]))
 function recibirSeleccion(accion){ return recibirIds([...SEL_RECIBIR],accion); }
 async function recibirIds(ids,accion){
   if(!ids.length) return;
-  let motivo='';
+  let motivo='', cantidades={};
   if(accion==='noLlego'){
     const m=prompt(ids.length+' producto(s) regresan a Compras para conseguirlos. ¿Qué pasó? (opcional)','');
     if(m===null) return; motivo=m.trim();
-  } else if(ids.length>1 && !confirm('¿Confirmas que llegaron '+ids.length+' producto(s)?')) return;
+  } else {
+    const c=cantidadesRecibidas(ids);
+    if(c.malos.length){ alert('Revisa la columna "Llegó": hay cantidades vacías o inválidas.'); return; }
+    const ceros=ids.filter(id=>c.out[id]===0);
+    if(ceros.length){ alert(ceros.length+' artículo(s) tienen 0 en "Llegó". Si no llegaron, márcalos con "No llegó".'); return; }
+    cantidades=c.out;
+    const menos=POR_RECIBIR_FILAS.filter(r=>ids.includes(String(r[0])) && cantidades[String(r[0])]<num(r[8]));
+    const txt=(ids.length>1?'¿Confirmas que llegaron '+ids.length+' producto(s)?':'')+
+      (menos.length?((ids.length>1?'\n\n':'')+menos.length+' llegaron incompletos:\n'+menos.slice(0,10).map(r=>'• '+r[6]+': '+cantidades[String(r[0])]+' de '+r[8]).join('\n')+'\n\nSe le avisa a Compras.'):'');
+    if(txt && !confirm(txt)) return;
+  }
   const msg=document.getElementById('porRecibirMsg');
   if(msg) msg.innerHTML='<div class="okmsg">Guardando…</div>';
   // Se manda en bloques de 150 para que no se corte con pedidos muy grandes (p. ej. 1,000+ productos).
@@ -1857,7 +1883,8 @@ async function recibirIds(ids,accion){
   for(let k=0;k<ids.length;k+=BLOQUE){
     if(msg) msg.innerHTML=`<div class="okmsg">Guardando… ${Math.min(k+BLOQUE,ids.length)} de ${ids.length}</div>`;
     try{
-      const j=await apiPost({accion:'requisiciones_marcar_lote',id:SESSION.id,pin:SESSION.pin,idItems:ids.slice(k,k+BLOQUE),accionEstatus:accion,motivo});
+      const bloque=ids.slice(k,k+BLOQUE), cantBloque={}; bloque.forEach(id=>{ if(id in cantidades) cantBloque[id]=cantidades[id]; });
+      const j=await apiPost({accion:'requisiciones_marcar_lote',id:SESSION.id,pin:SESSION.pin,idItems:bloque,accionEstatus:accion,motivo,cantidades:cantBloque});
       if(!j.ok){ error=j.error; break; }
       hechos+=j.procesados||0; omitidos+=j.omitidos||0;
     }catch(e){ error='Se cortó la conexión. Lo que ya se guardó se queda; vuelve a intentar con lo que falta.'; break; }
@@ -1923,7 +1950,7 @@ function renderItemHistorial(r,pedidoId){
   const accionCol = acciones.length ? `<div class="row-actions no-pdf">${acciones.join('')}</div>` : '–';
   return `<tr>
     <td>${articulo}${detalleItem(r)}</td>
-    <td class="num">${cantidad}${unidad?' '+unidad:''}</td>
+    <td class="num">${cantidad}${unidad?' '+unidad:''}${(estatus==='Recibida' && r[26]!=='' && r[26]!=null && num(r[26])!==num(cantidad))?`<div style="font-size:10.5px;color:var(--warn)">llegó ${r[26]}</div>`:''}</td>
     <td class="num">${subtotal?'$'+money(subtotal):'a definir'}</td>
     <td><span class="pill ${pillClass}">${estatus}</span>${estatus==='Rechazado'&&motivoRech?`<div style="font-size:10.5px;color:var(--cactus);margin-top:3px">${motivoRech}</div>`:''}</td>
     <td>${aprobadoPor||'–'}</td><td>${accionCol}<div id="ed_${id}" class="no-pdf"></div></td>
