@@ -66,7 +66,7 @@ main{max-width:1080px;margin:0 auto;padding:40px 20px 80px}
 .stripe.inc{background:#C97B4A}
 .stripe.bit{background:#8B6BAE}
 .stripe.cal{background:#4E7C8C}
-.stripe.mk{background:#C2577A}
+.stripe.inv{background:var(--ok)}
 .card.pending{background:var(--wool);opacity:.9}
 .card.pending h3{color:var(--cactus)}
 .card.pending .go{background:var(--line);color:var(--cactus);pointer-events:none}
@@ -122,8 +122,6 @@ main{max-width:1080px;margin:0 auto;padding:40px 20px 80px}
 // falta tocar este archivo ni los otros dos (pagos.html, requisiciones.html).
 const CONFIG={
   WEBAPP_URL:'https://script.google.com/macros/s/AKfycbwaQK50qEOFGvYxoy3wpS17uPzru1BQAs0TYwnEeD50M1fe3UfNWqcy1AwN1wDOlqM/exec',
-  // Backend de Marketing: de aquí sale la lista de nombres del login (no depende de Code.gs)
-  NOMBRES_URL:'https://script.google.com/macros/s/AKfycbxb88H_P3xfk68-a2QOu0BYSsdpwCKOx6usYDs2WOC7dDFmumiEW2TSTRSHhurLZvc/exec?accion=mk_colaboradores',
   AUDITORIA_URL:'auditoria.html', // nombre/ubicación del archivo de Auditoría que ya tienes
 };
 
@@ -141,6 +139,9 @@ const MODULES=[
   {id:'requisiciones', tag:'Compras internas', title:'Requisiciones', stripe:'req',
    desc:'Solicitud y aprobación de requisiciones de compra por departamento.',
    href:'requisiciones.html', levels:['superfull','full','lider']},
+  {id:'inventario', tag:'Control de stock', title:'Inventario', stripe:'inv',
+   desc:'Captura mensual de inventario por departamento (primeros 5 días del mes), con alertas de stock mínimo.',
+   href:'inventario.html', levels:['superfull','full','lider']},
   {id:'horarios', tag:'Operación diaria', title:'Horarios Universal', stripe:'bit',
    desc:'Horarios, bitácora de turnos y ocupación del hotel en vivo.',
    href:'dashboard.html', levels:['superfull','full','lider']},
@@ -151,9 +152,6 @@ const MODULES=[
    // real lo valida incidencias-casayuma.html contra su propia lista de usuarios (USUARIOS_INICIALES).
    href:'incidencias-casayuma.html', levels:['superfull','full'],
    deptosExtra:['Restaurante','Cocina','Mantenimiento','Ama de llaves','Recepción']},
-  {id:'marketing', tag:'Diseño · Foto · Video', title:'Marketing', stripe:'mk',
-   desc:'Solicitudes a Marketing por departamento: pide diseño, foto o video y da seguimiento a cada entrega.',
-   href:'marketing.html', levels:['superfull','full','lider'], deptosExtra:['Marketing']},
 ];
 
 // ————— Módulos anunciados pero aún sin HTML/backend — se configuran más adelante —————
@@ -175,10 +173,7 @@ function rolLabel(){
 (function(){
   const sel=document.getElementById('userSel');
   sel.innerHTML='<option value="">Cargando…</option>';
-  fetch(CONFIG.NOMBRES_URL+'&_ts='+Date.now(),{cache:'no-store'}).then(r=>r.json())
-  .then(j=>(j&&j.ok&&j.usuarios&&j.usuarios.length)?j:apiGet({accion:'listar_colaboradores'}))
-  .catch(()=>apiGet({accion:'listar_colaboradores'}))
-  .then(j=>{
+  apiGet({accion:'listar_colaboradores'}).then(j=>{
     if(!j || !j.ok || !j.usuarios || !j.usuarios.length){ sel.innerHTML='<option value="">— escribe tu número abajo —</option>'; return; }
     sel.innerHTML='';
     j.usuarios.forEach(u=>{const o=document.createElement('option');o.value=u.id;o.textContent=u.nombre;sel.appendChild(o);});
@@ -226,10 +221,10 @@ function entrarApp(){
   document.getElementById('app').style.display='block';
   document.getElementById('whoLabel').textContent=SESSION.nombre+' · '+rolLabel();
   // Deja la sesión disponible para pagos.html / requisiciones.html si viven en el mismo dominio/carpeta
-  try{sessionStorage.setItem('CY_FIN_SESSION',JSON.stringify(SESSION));localStorage.setItem('CY_FIN_SESSION_LS',JSON.stringify({s:SESSION,t:Date.now()}));}catch(e){}
+  try{sessionStorage.setItem('CY_FIN_SESSION',JSON.stringify(SESSION));}catch(e){}
   buildCards();
 }
-function logout(){try{sessionStorage.removeItem('CY_FIN_SESSION');localStorage.removeItem('CY_FIN_SESSION_LS');}catch(e){}location.reload();}
+function logout(){try{sessionStorage.removeItem('CY_FIN_SESSION');}catch(e){}location.reload();}
 
 function buildCards(){
   const grid=document.getElementById('cardGrid');
@@ -263,13 +258,13 @@ function buildCards(){
   grid.appendChild(soon);
   let nota;
   if(esSuperfull()){
-    nota='Ves todos los módulos como Superfull: apruebas Pagos y Requisiciones, y eres el único que puede revertir una aprobación o editar un renglón ya procesado. Auditoría te pedirá tu PIN de ese sistema por separado la primera vez.';
+    nota='Ves todos los módulos como Superfull: apruebas Pagos y Requisiciones, y eres el único que puede revertir una aprobación, editar un renglón ya procesado, o capturar/corregir Inventario fuera de la ventana de los primeros 5 días del mes. Auditoría te pedirá tu PIN de ese sistema por separado la primera vez.';
   } else if(SESSION.nivel==='full'){
-    nota='Ves todos los módulos porque tu nivel de acceso es "full": apruebas Pagos y Requisiciones de todos los departamentos. Auditoría te pedirá tu PIN de ese sistema por separado la primera vez.';
+    nota='Ves todos los módulos porque tu nivel de acceso es "full": apruebas Pagos y Requisiciones de todos los departamentos, y ves el consolidado de Inventario (sin capturar). Auditoría te pedirá tu PIN de ese sistema por separado la primera vez.';
   } else if(esLiderCompras()){
-    nota='Como Líder Compras tienes Requisiciones de todos los departamentos (sin aprobar) y administras el catálogo de artículos. En Pagos puedes capturar solicitudes, pero solo ves las tuyas.';
+    nota='Como Líder Compras tienes Requisiciones de todos los departamentos (sin aprobar), administras el catálogo de artículos, y capturas el Inventario de Almacén general durante los primeros 5 días de cada mes. En Pagos puedes capturar solicitudes, pero solo ves las tuyas.';
   } else if(SESSION.nivel==='lider'){
-    nota='Como líder de departamento, tienes Requisiciones para '+(SESSION.departamento||'tu departamento')+'. En Pagos puedes capturar solicitudes, pero solo ves las tuyas — aprobarlas es nivel "full".';
+    nota='Como líder de departamento, tienes Requisiciones para '+(SESSION.departamento||'tu departamento')+', y capturas el Inventario de tu área durante los primeros 5 días de cada mes (el resto del mes, solo en modo lectura). En Pagos puedes capturar solicitudes, pero solo ves las tuyas — aprobarlas es nivel "full".';
   } else {
     nota='Pagos y Requisiciones están reservados a colaboradores con acceso asignado. Habla con administración si lo necesitas.';
   }
