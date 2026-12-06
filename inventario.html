@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Casa Yuma · Inventario</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,900&family=Spline+Sans+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --blue:#2C6E73; --gold:#E1D082; --wool:#EAE3CD; --cactus:#72785E; --purple:#88285C;
+  --ink:#20302f; --paper:#F5F1E6; --line:#d8cfb8;
+  --ok:#3f7d4e; --warn:#b5892a; --bad:#a8324a;
+  --mono:'Spline Sans Mono',ui-monospace,monospace; --disp:'Fraunces',Georgia,serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--mono);background:var(--paper);color:var(--ink);line-height:1.5;font-size:15px}
+h1,h2,h3{font-family:var(--disp);font-weight:600;line-height:1.1}
+a{color:var(--blue)} button{font-family:var(--mono);cursor:pointer}
+#gate{position:fixed;inset:0;background:var(--ok);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
+.gate-card{background:var(--paper);border-radius:2px;max-width:400px;width:100%;padding:40px 32px;box-shadow:0 30px 80px rgba(0,0,0,.3);text-align:center}
+.gate-eyebrow{font-size:11px;letter-spacing:.35em;text-transform:uppercase;color:var(--cactus);margin-bottom:12px}
+.gate-card h1{font-size:32px;color:var(--ok);margin-bottom:4px;font-weight:900}
+.gate-sub{font-size:12.5px;color:var(--cactus);margin-bottom:26px}
+.fld{text-align:left;margin-bottom:16px}
+.fld label{display:block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--cactus);margin-bottom:6px}
+.fld select,.fld input{width:100%;font-family:var(--mono);font-size:16px;padding:11px 12px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:2px;outline:none}
+.fld select:focus,.fld input:focus{border-color:var(--ok)}
+.fld input.pin{letter-spacing:.4em;text-align:center;font-size:22px}
+.gate-btn{margin-top:8px;width:100%;background:var(--ok);color:#fff;border:none;padding:14px;font-size:13px;letter-spacing:.15em;text-transform:uppercase;border-radius:2px;transition:background .2s}
+.gate-btn:hover{background:#346b43}
+.gate-btn.ghost{background:transparent;color:var(--ok);border:1px solid var(--line);margin-top:10px}
+.gate-err{color:var(--bad);font-size:12.5px;margin-top:14px;min-height:18px}
+.gate-info{color:var(--cactus);font-size:12px;margin-top:12px;min-height:16px}
+.hidden{display:none!important}
+#app{display:none;min-height:100vh}
+header.top{background:var(--ok);color:#fff;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.top h1{font-size:20px;font-weight:900}
+.top .who{font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.9;display:flex;align-items:center;gap:14px}
+.top .who a, .top .who button{background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;padding:5px 12px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;border-radius:2px;text-decoration:none}
+main{max-width:1180px;margin:0 auto;padding:26px 18px 80px}
+.section-eyebrow{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--cactus);margin:26px 0 10px}
+.ctl{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:18px}
+.ctl .fld{margin-bottom:0;min-width:160px}
+select,.ctl input{font-family:var(--mono);font-size:14px;padding:9px 12px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:2px;outline:none}
+.tabsArea{display:flex;gap:2px;margin-bottom:18px;flex-wrap:wrap}
+.tabsArea button{background:#fff;border:1px solid var(--line);color:var(--cactus);padding:9px 16px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;border-radius:2px}
+.tabsArea button.active{background:var(--ok);color:#fff;border-color:var(--ok)}
+.banner{padding:12px 16px;border-radius:2px;font-size:12.5px;margin-bottom:18px}
+.banner.open{background:#e0efe0;border:1px solid var(--ok);color:var(--ok)}
+.banner.closed{background:#f2e6cf;border:1px solid var(--warn);color:var(--warn)}
+.banner.info{background:#dce7ea;border:1px solid var(--blue);color:var(--blue)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
+.kpi{background:#fff;border:1px solid var(--line);border-left:3px solid var(--ok);border-radius:2px;padding:15px 16px}
+.kpi .k-lbl{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--cactus);margin-bottom:6px}
+.kpi .k-val{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.cat-group{margin-bottom:26px}
+.cat-group h3{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--cactus);margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.aud{width:100%;border-collapse:collapse;font-size:13px;margin-top:4px}
+.aud th{background:var(--cactus);color:var(--paper);text-align:left;padding:9px 11px;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:500}
+.aud td{padding:7px 11px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:middle}
+.aud tr:hover td{background:#efe9d8}
+.aud td.num{text-align:right}
+.qty-input{width:84px;font-family:var(--mono);font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:2px;text-align:right}
+.qty-input:disabled{background:var(--wool);color:var(--cactus)}
+.estado{font-size:15px}
+.pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;font-weight:600}
+.p-rojo{background:#f2d6dc;color:var(--bad)}
+.p-amarillo{background:#f2e6cf;color:var(--warn)}
+.p-verde{background:#e0efe0;color:var(--ok)}
+.p-gris{background:var(--wool);color:var(--cactus)}
+.corregido{font-size:10px;color:var(--purple);margin-left:6px}
+.cap-btn{background:var(--ok);color:#fff;border:none;padding:13px 24px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;border-radius:2px}
+.cap-btn:hover{background:#346b43}
+.cap-btn:disabled{background:var(--line);color:var(--cactus);cursor:not-allowed}
+.loading,.empty{text-align:center;padding:50px 20px;color:var(--cactus);font-size:13px}
+.spinner{width:26px;height:26px;border:3px solid var(--line);border-top-color:var(--ok);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 14px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.errbox{background:#f2d6dc;border:1px solid var(--bad);color:var(--bad);padding:14px 16px;border-radius:2px;font-size:13px;margin:16px 0}
+.okmsg{background:#e0efe0;border:1px solid var(--ok);color:var(--ok);padding:10px 14px;border-radius:2px;font-size:13px;margin:12px 0}
+.note{font-size:11.5px;color:var(--cactus);margin-top:18px;font-style:italic}
+.admin-form{background:#fff;border:1px solid var(--line);border-radius:3px;padding:20px;max-width:720px;margin-bottom:22px}
+.admin-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:14px}
+.admin-grid .fld{margin-bottom:0}
+.saveBar{position:sticky;bottom:0;background:var(--paper);border-top:1px solid var(--line);padding:14px 0;margin-top:10px;display:flex;align-items:center;gap:14px}
+@media(max-width:560px){main{padding:20px 12px 70px}.admin-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <div class="gate-card">
+    <div class="gate-eyebrow">Puerto Escondido · Oaxaca</div>
+    <h1>Casa Yuma</h1>
+    <div class="gate-sub">Inventario</div>
+    <div id="step1">
+      <div class="fld"><label>Colaborador</label><select id="userSel"></select></div>
+      <div class="fld"><label>Número de colaborador</label><input id="userId" type="text" placeholder="CY000" autocomplete="off"></div>
+      <button class="gate-btn" onclick="identificar()">Continuar</button>
+    </div>
+    <div id="step2" class="hidden">
+      <div class="fld"><label id="pinLabel">Tu PIN</label><input id="pinInput" class="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" autocomplete="off"></div>
+      <div id="pinInput2wrap" class="fld hidden"><label>Confirma tu PIN</label><input id="pinInput2" class="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" autocomplete="off"></div>
+      <button class="gate-btn" id="pinBtn" onclick="pinSubmit()">Entrar</button>
+      <button class="gate-btn ghost" onclick="volverStep1()">← Cambiar colaborador</button>
+    </div>
+    <div class="gate-err" id="gateErr"></div>
+    <div class="gate-info" id="gateInfo"></div>
+  </div>
+</div>
+
+<div id="app">
+  <header class="top">
+    <h1>Casa Yuma · Inventario</h1>
+    <div class="who"><span id="whoLabel"></span><a href="index.html">Portal</a><button onclick="logout()">Salir</button></div>
+  </header>
+  <main>
+    <div id="adminBody"></div>
+    <div class="section-eyebrow">Captura / consulta mensual</div>
+    <div id="ctlBody"></div>
+    <div id="globalMsg"></div>
+    <div id="bannerBody"></div>
+    <div id="tabsBody"></div>
+    <div id="listBody"><div class="loading"><div class="spinner"></div>Cargando…</div></div>
+  </main>
+</div>
+
+<script>
+// ————— El directorio de colaboradores YA NO se copia aquí a mano —————
+// Igual que en index.html/pagos.html/requisiciones.html: el selector se llena en vivo desde la
+// pestaña "Usuarios" del Sheet (acción pública 'listar_colaboradores').
+const CONFIG={
+  WEBAPP_URL:'https://script.google.com/macros/s/AKfycbwaQK50qEOFGvYxoy3wpS17uPzru1BQAs0TYwnEeD50M1fe3UfNWqcy1AwN1wDOlqM/exec',
+};
+// Departamentos de inventario y sus Areas (debe reflejar lo migrado en InventarioCatalogo).
+// 'Compras' es especial: lo ve/captura Líder Compras, no un líder con Departamento='Compras'.
+const DEPTOS_INVENTARIO=[
+  {departamento:'Ama de llaves', areas:['Ama de llaves']},
+  {departamento:'Mantenimiento', areas:['Mantenimiento']},
+  {departamento:'Eventos', areas:['Eventos']},
+  {departamento:'Cocina', areas:['Cocina']},
+  {departamento:'Restaurante', areas:['Restaurante','Almacén']},
+  {departamento:'Administración', areas:['Administración']},
+  {departamento:'Recepción', areas:['Front','Spa']},
+  {departamento:'Compras', areas:['Almacén general']},
+];
+const money=n=>(n===''||n==null||isNaN(n))?'–':Number(n).toLocaleString('es-MX');
+let SESSION=null, PENDING=null;
+let AREA_ACTIVA='';      // área seleccionada dentro de las filas ya cargadas (solo visual/agrupación)
+let ULTIMO_RESULTADO=null;
+const NIVELES_VALIDOS=['superfull','full','lider'];
+function esSuperfull(){ return SESSION && SESSION.nivel==='superfull'; }
+function esFullOSuper(){ return SESSION && (SESSION.nivel==='full' || SESSION.nivel==='superfull'); }
+function esLiderCompras(){ return SESSION && SESSION.nivel==='lider' && SESSION.rolEspecial==='compras'; }
+function esLider(){ return SESSION && SESSION.nivel==='lider'; }
+function administraCatalogo(){ return esFullOSuper() || esLiderCompras(); }
+function rolLabel(){
+  if(esSuperfull())return 'Superfull';
+  if(SESSION.nivel==='full')return 'Full';
+  if(esLiderCompras())return 'Líder Compras';
+  if(SESSION.nivel==='lider')return 'Líder';
+  return SESSION.nivel||'';
+}
+function miDepartamentoFijo(){
+  if(esLiderCompras()) return 'Compras';
+  if(esLider()) return SESSION.departamento||'';
+  return '';
+}
+
+(function(){
+  const sel=document.getElementById('userSel');
+  sel.innerHTML='<option value="">Cargando…</option>';
+  apiGet({accion:'listar_colaboradores'}).then(j=>{
+    if(!j || !j.ok || !j.usuarios || !j.usuarios.length){ sel.innerHTML='<option value="">— escribe tu número abajo —</option>'; return; }
+    sel.innerHTML='';
+    j.usuarios.forEach(u=>{const o=document.createElement('option');o.value=u.id;o.textContent=u.nombre;sel.appendChild(o);});
+    sel.onchange=()=>{document.getElementById('userId').value=sel.value;};
+    document.getElementById('userId').value=sel.value;
+  }).catch(()=>{ sel.innerHTML='<option value="">— escribe tu número abajo —</option>'; });
+})();
+
+async function apiGet(params){params=Object.assign({},params,{_ts:Date.now()});const qs=Object.keys(params).map(k=>k+'='+encodeURIComponent(params[k])).join('&');const res=await fetch(CONFIG.WEBAPP_URL+'?'+qs,{cache:'no-store'});return res.json();}
+// Token único por envío: si llega dos veces (doble clic), el backend no lo duplica.
+function tokenNuevo(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,10); }
+async function apiPost(body){const res=await fetch(CONFIG.WEBAPP_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return res.json();}
+
+(async function tryAutoLogin(){
+  try{
+    const raw=sessionStorage.getItem('CY_FIN_SESSION');
+    if(!raw)return;
+    const s=JSON.parse(raw);
+    const j=await apiGet({accion:'entrar',id:s.id,pin:s.pin});
+    if(j.ok){
+      const nivel=j.nivel||s.nivel;
+      if(NIVELES_VALIDOS.indexOf(nivel)===-1){return;}
+      SESSION={id:s.id,pin:s.pin,nombre:j.nombre||s.nombre,nivel:nivel,departamento:j.departamento||s.departamento||'',rolEspecial:j.rolEspecial||s.rolEspecial||''};
+      entrarApp();
+    }
+  }catch(e){/* si falla, se queda en el gate normal */}
+})();
+
+async function identificar(){
+  const id=document.getElementById('userId').value.trim().toUpperCase();
+  const err=document.getElementById('gateErr'),info=document.getElementById('gateInfo');
+  err.textContent='';info.textContent='Verificando…';
+  try{
+    const j=await apiGet({accion:'login',id:id});
+    if(!j.ok){info.textContent='';err.textContent=j.error;return;}
+    PENDING={id:j.id,nombre:j.nombre,nivel:j.nivel,departamento:j.departamento,rolEspecial:j.rolEspecial,tienePin:j.tienePin};info.textContent='';
+    document.getElementById('step1').classList.add('hidden');document.getElementById('step2').classList.remove('hidden');
+    if(j.tienePin){document.getElementById('pinLabel').textContent='Tu PIN · '+j.nombre.split(' ')[0];document.getElementById('pinInput2wrap').classList.add('hidden');document.getElementById('pinBtn').textContent='Entrar';}
+    else{document.getElementById('pinLabel').textContent='Crea tu PIN · '+j.nombre.split(' ')[0];document.getElementById('pinInput2wrap').classList.remove('hidden');document.getElementById('pinBtn').textContent='Crear PIN y entrar';info.textContent='Primera vez: define un PIN de 4 a 6 dígitos.';}
+    document.getElementById('pinInput').focus();
+  }catch(e){info.textContent='';err.textContent='No se pudo conectar. Revisa CONFIG.WEBAPP_URL.';}
+}
+function volverStep1(){document.getElementById('step2').classList.add('hidden');document.getElementById('step1').classList.remove('hidden');document.getElementById('gateErr').textContent='';document.getElementById('gateInfo').textContent='';document.getElementById('pinInput').value='';document.getElementById('pinInput2').value='';}
+async function pinSubmit(){
+  const pin=document.getElementById('pinInput').value.trim();const err=document.getElementById('gateErr');err.textContent='';
+  if(!/^\d{4,6}$/.test(pin)){err.textContent='El PIN debe ser de 4 a 6 dígitos.';return;}
+  try{
+    let j;
+    if(PENDING.tienePin){j=await apiGet({accion:'entrar',id:PENDING.id,pin:pin});}
+    else{const pin2=document.getElementById('pinInput2').value.trim();if(pin!==pin2){err.textContent='Los PIN no coinciden.';return;}j=await apiPost({accion:'crearPin',id:PENDING.id,pin:pin});}
+    if(!j.ok){err.textContent=j.error;return;}
+    const nivel=j.nivel||PENDING.nivel;
+    if(NIVELES_VALIDOS.indexOf(nivel)===-1){err.textContent='Tu usuario no tiene acceso a Inventario.';return;}
+    SESSION={id:PENDING.id,pin:pin,nombre:j.nombre||PENDING.nombre,nivel:nivel,departamento:j.departamento||PENDING.departamento||'',rolEspecial:j.rolEspecial||PENDING.rolEspecial||''};
+    entrarApp();
+  }catch(e){err.textContent='No se pudo conectar.';}
+}
+document.getElementById('pinInput').addEventListener('keydown',e=>{if(e.key==='Enter')pinSubmit();});
+document.getElementById('pinInput2').addEventListener('keydown',e=>{if(e.key==='Enter')pinSubmit();});
+document.getElementById('userId').addEventListener('keydown',e=>{if(e.key==='Enter')identificar();});
+
+function entrarApp(){
+  document.getElementById('gate').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('whoLabel').textContent=SESSION.nombre+' · '+rolLabel();
+  try{sessionStorage.setItem('CY_FIN_SESSION',JSON.stringify(SESSION));}catch(e){}
+  renderAdminBlock();
+  renderControles();
+  cargarMes();
+}
+function logout(){try{sessionStorage.removeItem('CY_FIN_SESSION');}catch(e){}location.reload();}
+
+function mesPorDefecto(){
+  const hoy=new Date();
+  const d=new Date(hoy.getFullYear(), hoy.getMonth()-1, 1);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+}
+
+// ————— Controles (depto + mes) —————
+function renderControles(){
+  const fijo=miDepartamentoFijo();
+  const ctl=document.getElementById('ctlBody');
+  let selDepto='';
+  if(fijo){
+    const info=DEPTOS_INVENTARIO.find(d=>d.departamento===fijo);
+    selDepto=`<div class="fld"><label>Departamento</label><input value="${fijo}" disabled></div>`;
+  } else {
+    selDepto=`<div class="fld"><label>Departamento</label><select id="fDepto" onchange="limpiarMsgYCargar()">
+      <option value="">Todos (consolidado)</option>
+      ${DEPTOS_INVENTARIO.map(d=>`<option value="${d.departamento}">${d.departamento==='Compras'?'Almacén general':d.departamento}</option>`).join('')}
+    </select></div>`;
+  }
+  ctl.innerHTML=`<div class="ctl">
+    ${selDepto}
+    <div class="fld"><label>Mes a reportar</label><input id="fMes" type="month" value="${mesPorDefecto()}" onchange="limpiarMsgYCargar()"></div>
+  </div>`;
+}
+
+function limpiarMsgYCargar(){ document.getElementById('globalMsg').innerHTML=''; cargarMes(); }
+
+async function cargarMes(){
+  AREA_ACTIVA='';
+  const mes=(document.getElementById('fMes')||{}).value||mesPorDefecto();
+  const fijo=miDepartamentoFijo();
+  const depto=fijo || (document.getElementById('fDepto')||{}).value || '';
+  const listBody=document.getElementById('listBody');
+  listBody.innerHTML='<div class="loading"><div class="spinner"></div>Cargando…</div>';
+  document.getElementById('bannerBody').innerHTML='';
+  document.getElementById('tabsBody').innerHTML='';
+  try{
+    const j=await apiGet({accion:'inventario_list_mes',id:SESSION.id,pin:SESSION.pin,mes,departamento:depto});
+    if(!j.ok){ listBody.innerHTML=`<div class="errbox">${j.error}</div>`; return; }
+    ULTIMO_RESULTADO=j;
+    renderBanner(j);
+    renderTabsArea(j);
+    renderTabla(j);
+  }catch(e){ listBody.innerHTML='<div class="errbox">No se pudo cargar.</div>'; }
+}
+
+function renderBanner(j){
+  const b=document.getElementById('bannerBody');
+  if(!j.departamento){ b.innerHTML=`<div class="banner info">Vista consolidada de todos los departamentos para ${j.mes} — solo lectura.</div>`; return; }
+  if(j.puedeEditar && j.ventanaAbierta){
+    b.innerHTML=`<div class="banner open">Ventana de carga abierta — puedes capturar/editar ${j.mes} hasta el día 5 del mes en curso.</div>`;
+  } else if(j.puedeEditar && !j.ventanaAbierta){
+    b.innerHTML=`<div class="banner info">La ventana normal ya cerró, pero como Superfull puedes capturar/corregir ${j.mes} de todas formas. Quedará marcado como corrección.</div>`;
+  } else if(j.ventanaAbierta){
+    b.innerHTML=`<div class="banner closed">La ventana está abierta, pero tu nivel de acceso no permite capturar este departamento.</div>`;
+  } else {
+    b.innerHTML=`<div class="banner closed">Ventana de carga cerrada (solo los primeros 5 días del mes). Estás viendo ${j.mes} en modo solo lectura.</div>`;
+  }
+}
+
+// Cuando se ve un solo depto, la pestaña es el Area (ej. "Front"/"Spa"); en el consolidado
+// (todos los deptos) se combina "Departamento · Area" para no mezclar áreas de distinto depto.
+function grupoKey(f, esConsolidado){ return esConsolidado ? (f[1]+' · '+f[2]) : f[2]; }
+function renderTabsArea(j){
+  const esConsolidado=!j.departamento;
+  const grupos=[...new Set(j.filas.map(f=>grupoKey(f,esConsolidado)))];
+  const tabsBody=document.getElementById('tabsBody');
+  if(grupos.length<=1){ AREA_ACTIVA=grupos[0]||''; tabsBody.innerHTML=''; return; }
+  if(!AREA_ACTIVA || grupos.indexOf(AREA_ACTIVA)===-1) AREA_ACTIVA=grupos[0];
+  tabsBody.innerHTML=`<div class="tabsArea">${grupos.map(a=>`<button class="${a===AREA_ACTIVA?'active':''}" onclick="cambiarArea('${a.replace(/'/g,"\\'")}')">${a}</button>`).join('')}</div>`;
+}
+function cambiarArea(a){ AREA_ACTIVA=a; renderTabsArea(ULTIMO_RESULTADO); renderTabla(ULTIMO_RESULTADO); }
+
+function estadoFila(cantidad, stockMinimo){
+  if(cantidad===''||cantidad==null) return {clase:'p-gris', texto:'Sin datos'};
+  const c=Number(cantidad), m=Number(stockMinimo)||0;
+  if(m<=0) return {clase:'p-gris', texto:'Sin mínimo'};
+  if(c<m) return {clase:'p-rojo', texto:'🔴 Bajo mínimo'};
+  if(c<m*1.3) return {clase:'p-amarillo', texto:'🟡 Alerta'};
+  return {clase:'p-verde', texto:'🟢 OK'};
+}
+
+function renderTabla(j){
+  const listBody=document.getElementById('listBody');
+  if(!j.filas.length){ listBody.innerHTML='<div class="empty">No hay artículos de catálogo para esta vista.</div>'; return; }
+  const esConsolidado=!j.departamento;
+  let filas=j.filas;
+  if(AREA_ACTIVA) filas=filas.filter(f=>grupoKey(f,esConsolidado)===AREA_ACTIVA);
+
+  // KPIs rápidos
+  let rojos=0, amarillos=0, sinDatos=0;
+  j.filas.forEach(f=>{
+    const e=estadoFila(f[7], f[6]);
+    if(e.clase==='p-rojo') rojos++;
+    else if(e.clase==='p-amarillo') amarillos++;
+    else if(e.clase==='p-gris' && f[7]==='') sinDatos++;
+  });
+  const kpis=`<div class="kpis">
+    <div class="kpi"><div class="k-lbl">Bajo mínimo</div><div class="k-val">${rojos}</div></div>
+    <div class="kpi"><div class="k-lbl">En alerta</div><div class="k-val">${amarillos}</div></div>
+    <div class="kpi"><div class="k-lbl">Sin capturar</div><div class="k-val">${sinDatos}</div></div>
+    <div class="kpi"><div class="k-lbl">Total artículos</div><div class="k-val">${j.filas.length}</div></div>
+  </div>`;
+
+  // Agrupar por categoría
+  const porCategoria={};
+  filas.forEach(f=>{ const cat=f[3]||'OTROS'; (porCategoria[cat]=porCategoria[cat]||[]).push(f); });
+  const categorias=Object.keys(porCategoria).sort((a,b)=>a.localeCompare(b,'es'));
+
+  const grupos=categorias.map(cat=>{
+    const items=porCategoria[cat];
+    const filasHtml=items.map(f=>{
+      const [id, departamento, area, categoria, articulo, unidad, stockMinimo, cantidad, cantidadAnterior, capturadoPor, fecha, corregido]=f;
+      const e=estadoFila(cantidad, stockMinimo);
+      const inputHtml = j.puedeEditar
+        ? `<input class="qty-input" type="number" min="0" step="1" data-id="${id}" value="${cantidad===''?'':cantidad}">`
+        : `<span>${cantidad===''?'–':money(cantidad)}</span>`;
+      return `<tr>
+        <td>${articulo}</td><td>${unidad}</td><td class="num">${money(stockMinimo)}</td>
+        <td class="num">${cantidadAnterior===''?'–':money(cantidadAnterior)}</td>
+        <td class="num">${inputHtml}</td>
+        <td><span class="pill ${e.clase}">${e.texto}</span>${corregido?'<div class="corregido">Corregido por Superfull</div>':''}</td>
+      </tr>`;
+    }).join('');
+    return `<div class="cat-group"><h3>${cat}</h3>
+      <div style="overflow-x:auto"><table class="aud"><thead><tr>
+        <th>Artículo</th><th>Unidad</th><th>Stock mín.</th><th>Mes anterior</th><th>Cantidad</th><th>Estado</th>
+      </tr></thead><tbody>${filasHtml}</tbody></table></div>
+    </div>`;
+  }).join('');
+
+  let saveBar='';
+  if(j.puedeEditar){
+    saveBar=`<div class="saveBar">
+      <button class="cap-btn" onclick="guardarMes()">Guardar ${j.mes}</button>
+    </div>`;
+  }
+
+  listBody.innerHTML = kpis + grupos + saveBar;
+}
+
+async function guardarMes(){
+  const mes=ULTIMO_RESULTADO.mes;
+  const departamento=ULTIMO_RESULTADO.departamento;
+  const inputs=[...document.querySelectorAll('.qty-input')];
+  const items=inputs.map(inp=>({id:inp.dataset.id, cantidad:inp.value===''?'':inp.value}));
+  const msg=document.getElementById('globalMsg');
+  msg.innerHTML='<div class="okmsg">Guardando…</div>';
+  try{
+    const j=await apiPost({accion:'inventario_guardar_mes',id:SESSION.id,pin:SESSION.pin,mes,departamento,items,clientToken:tokenNuevo()});
+    if(!j.ok){ msg.innerHTML=`<div class="errbox">${j.error}</div>`; return; }
+    msg.innerHTML=`<div class="okmsg">Guardado: ${j.guardados} artículo(s)${j.omitidos?(' · omitidos: '+j.omitidos):''}${j.corregido?' · marcado como corrección':''}</div>`;
+    await cargarMes();
+  }catch(e){ msg.innerHTML='<div class="errbox">No se pudo guardar.</div>'; }
+}
+
+// ————— Administración de catálogo (Superfull / Full / Líder Compras) —————
+function renderAdminBlock(){
+  const el=document.getElementById('adminBody');
+  if(!administraCatalogo()){ el.innerHTML=''; return; }
+  el.innerHTML=`<div class="section-eyebrow">Administrar catálogo de inventario</div>
+    <div class="admin-form">
+      <div class="admin-grid">
+        <div class="fld"><label>Departamento</label><select id="aDepto">
+          ${DEPTOS_INVENTARIO.map(d=>`<option value="${d.departamento}">${d.departamento==='Compras'?'Almacén general':d.departamento}</option>`).join('')}
+        </select></div>
+        <div class="fld"><label>Área</label><input id="aArea" placeholder="Igual al depto si se deja vacío"></div>
+        <div class="fld"><label>Categoría</label><input id="aCategoria" placeholder="Ej. BLANCOS"></div>
+        <div class="fld"><label>Artículo</label><input id="aArticulo"></div>
+        <div class="fld"><label>Unidad</label><input id="aUnidad" value="PZA"></div>
+        <div class="fld"><label>Stock mínimo</label><input id="aStockMinimo" type="number" min="0" value="0"></div>
+      </div>
+      <button class="cap-btn" onclick="crearArticulo()">Agregar artículo</button>
+      <div id="adminMsg"></div>
+      <div class="note">Para dar de baja o editar un artículo ya existente, por ahora pide apoyo — la edición en pantalla se agrega en una siguiente vuelta si hace falta.</div>
+    </div>`;
+}
+async function crearArticulo(){
+  const departamento=document.getElementById('aDepto').value;
+  const area=document.getElementById('aArea').value.trim();
+  const categoria=document.getElementById('aCategoria').value.trim();
+  const articulo=document.getElementById('aArticulo').value.trim();
+  const unidad=document.getElementById('aUnidad').value.trim()||'PZA';
+  const stockMinimo=document.getElementById('aStockMinimo').value;
+  const msg=document.getElementById('adminMsg');
+  if(!articulo){ msg.innerHTML='<div class="errbox">Falta el nombre del artículo.</div>'; return; }
+  msg.innerHTML='<div class="okmsg">Guardando…</div>';
+  try{
+    const j=await apiPost({accion:'inventario_catalogo_crear',id:SESSION.id,pin:SESSION.pin,departamento,area,categoria,articulo,unidad,stockMinimo,clientToken:tokenNuevo()});
+    if(!j.ok){ msg.innerHTML=`<div class="errbox">${j.error}</div>`; return; }
+    msg.innerHTML=`<div class="okmsg">Artículo ${j.id} agregado.</div>`;
+    document.getElementById('aArticulo').value='';
+    cargarMes();
+  }catch(e){ msg.innerHTML='<div class="errbox">No se pudo guardar.</div>'; }
+}
+</script>
+</body>
+</html>
