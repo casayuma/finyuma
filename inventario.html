@@ -97,6 +97,8 @@ main{max-width:1080px;margin:0 auto;padding:22px 18px 120px}
 .dot{width:12px;height:12px;border-radius:50%;background:var(--line);justify-self:center}
 .dot.rojo{background:var(--bad)} .dot.amarillo{background:var(--warn)} .dot.verde{background:var(--ok)}
 .corr{color:var(--purple);font-size:10px}
+.tp{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--cactus)}
+.tp.mat{color:var(--blue);font-weight:600}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--cactus);margin:-4px 0 14px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend .dot{width:10px;height:10px}
@@ -130,7 +132,7 @@ p.sub{color:var(--cactus);font-size:12.5px;margin-bottom:16px}
 /* Catálogo */
 .nuevo{background:#fff;border:1px solid var(--line);border-radius:3px;padding:18px;margin-bottom:18px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
-.catrow{display:grid;grid-template-columns:1.2fr 2fr 80px 80px 90px 90px;gap:8px;align-items:center;padding:7px 12px;border-top:1px solid #efe9d8;background:#fff}
+.catrow{display:grid;grid-template-columns:1.2fr 2fr 110px 80px 80px 90px 90px;gap:8px;align-items:center;padding:7px 12px;border-top:1px solid #efe9d8;background:#fff}
 .catrow.head{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--cactus);background:#faf7ee;border-top:none}
 .catrow input,.catrow select{width:100%;font-family:var(--mono);font-size:13px;padding:6px 7px;border:1px solid var(--line);border-radius:2px;background:#fff}
 .catrow.off{opacity:.55}
@@ -208,7 +210,7 @@ const DEPTOS_INVENTARIO=[
   {departamento:'Mantenimiento', areas:['Mantenimiento']},
   {departamento:'Eventos', areas:['Eventos']},
   {departamento:'Cocina', areas:['Cocina']},
-  {departamento:'Restaurante', areas:['Restaurante','Almacén']},
+  {departamento:'Restaurante', areas:['Restaurante']},   // el Almacén de bar se fue a Poster (dic-2026)
   {departamento:'Administración', areas:['Administración']},
   {departamento:'Recepción', areas:['Front','Spa']},
   {departamento:'Compras', areas:['Almacén general']},
@@ -322,7 +324,8 @@ function irA(v){
 }
 
 // ═════════════ 1) CAPTURA ═════════════
-let DATA=null, EDIT={}, ORIG={}, AREA='', FILTRO='todos', BUSCA='', PUEDE_EDITAR=false;
+let DATA=null, EDIT={}, ORIG={}, AREA='', FILTRO='todos', BUSCA='', PUEDE_EDITAR=false, TIPO='';
+const tipoDe=f=>f[12]||'Equipo';
 
 function renderCapturaShell(){
   const fijo=miDepartamentoFijo();
@@ -404,6 +407,7 @@ function renderCaptura(){
     + `<div class="filtros">
         <input type="search" id="fBusca" placeholder="Buscar artículo…" value="${esc(BUSCA)}" oninput="BUSCA=this.value;renderLista()">
         <div class="seg">${[['todos','Todos'],['pend','Sin capturar'],['bajo','Bajo mínimo']].map(([k,t])=>`<button class="${FILTRO===k?'active':''}" onclick="FILTRO='${k}';renderCaptura()">${t}</button>`).join('')}</div>
+        <div class="seg">${[['','Todo'],['Material','Material'],['Equipo','Equipo']].map(([k,t])=>`<button class="${TIPO===k?'active':''}" onclick="TIPO='${k}';renderCaptura()">${t}</button>`).join('')}</div>
         ${prevBtn}
       </div>
       <div class="legend"><span><i class="dot rojo"></i>Bajo el mínimo</span><span><i class="dot amarillo"></i>Cerca del mínimo</span><span><i class="dot verde"></i>OK</span><span><i class="dot"></i>Sin capturar</span></div>
@@ -416,6 +420,7 @@ function filasVisibles(){
   const q=BUSCA.trim().toLowerCase();
   return DATA.filas.filter(f=>{
     if(AREA && f[2]!==AREA) return false;
+    if(TIPO && tipoDe(f)!==TIPO) return false;
     if(q && String(f[4]).toLowerCase().indexOf(q)===-1 && String(f[3]).toLowerCase().indexOf(q)===-1) return false;
     const v=EDIT[f[0]];
     if(FILTRO==='pend' && v!=='') return false;
@@ -444,7 +449,7 @@ function filaHtml(f){
     ? `<input class="q${v!==ORIG[id]?' dirty':''}" type="text" inputmode="decimal" data-id="${esc(id)}" value="${esc(v)}" placeholder="0" oninput="onQty(this)" onkeydown="onQtyKey(event,this)">`
     : `<div class="ro">${v===''?'–':fmt(v)}</div>`;
   return `<div class="it" data-row="${esc(id)}">
-    <div class="nm">${esc(art)}<small>${esc(uni)}${corr?' · <span class="corr">corregido por Superfull</span>':''}</small></div>
+    <div class="nm">${esc(art)}<small>${esc(uni)} · <span class="tp ${tipoDe(f)==='Material'?'mat':''}">${tipoDe(f)}</span>${corr?' · <span class="corr">corregido por Superfull</span>':''}</small></div>
     <div class="metas"><span class="num"><span class="lbl">Mín. </span>${fmt(min)}</span><span class="num"><span class="lbl">Mes ant. </span>${ant===''?'–':fmt(ant)}</span></div>
     <div class="q-wrap">${campo}</div>
     <i class="dot ${estado(v,min)}" title="${{rojo:'Bajo el mínimo',amarillo:'Cerca del mínimo',verde:'OK',gris:'Sin capturar'}[estado(v,min)]}"></i>
@@ -557,15 +562,16 @@ function renderCatalogoShell(){
   if(!CAT_DEPTO) CAT_DEPTO=DEPTOS_INVENTARIO[0].departamento;
   const v=document.getElementById('vCatalogo');
   v.innerHTML=`<h2 class="sec">Catálogo de artículos</h2>
-    <p class="sub">Lo que cada departamento cuenta cada mes. Dar de baja = deja de aparecer en la captura (el historial se conserva).</p>
+    <p class="sub">Lo que cada departamento cuenta cada mes. <b>Material</b> = material de trabajo que se repone por requisición (opalina, amenidades, limpieza). <b>Equipo</b> = se cuenta pero no se repone (laptops, vajilla, herramienta). Alimentos, bebidas y minibar van en Poster. Dar de baja = deja de aparecer en la captura (el historial se conserva).</p>
     <details class="nuevo" id="nuevoBox"><summary style="cursor:pointer;font-weight:600;color:var(--ok)">+ Agregar artículo nuevo</summary>
       <div style="margin-top:14px" class="grid3">
         <div class="fld"><label>Departamento</label><select id="nDepto" onchange="llenarAreasNuevo()">${DEPTOS_INVENTARIO.map(d=>`<option value="${esc(d.departamento)}">${esc(nombreDepto(d.departamento))}</option>`).join('')}</select></div>
         <div class="fld"><label>Área</label><select id="nArea"></select></div>
-        <div class="fld"><label>Categoría</label><input id="nCat" list="dlCats" placeholder="Ej. BLANCOS"></div>
+        <div class="fld"><label>Categoría</label><input id="nCat" list="dlCats" placeholder="Ej. BLANCOS" oninput="sugerirTipo()"></div>
         <div class="fld" style="grid-column:span 1"><label>Artículo</label><input id="nArt" placeholder="Nombre claro, ej. Toalla de mano"></div>
         <div class="fld"><label>Unidad</label><input id="nUni" value="PZA" list="dlUni"></div>
         <div class="fld"><label>Stock mínimo</label><input id="nMin" type="number" min="0" step="any" value="0"></div>
+        <div class="fld"><label>Tipo</label><select id="nTipo"><option value="Material">Material de trabajo (se repone)</option><option value="Equipo">Equipo (se cuenta, no se repone)</option></select></div>
       </div>
       <button class="btn" onclick="crearArticulo()">Agregar</button> <span id="nMsg"></span>
     </details>
@@ -580,6 +586,8 @@ function renderCatalogoShell(){
   llenarAreasNuevo();
   cargarCatalogo();
 }
+const CATS_MATERIAL=['amenidades','limpieza','papeleria','suministro front','suministro boutique','suministro spa','medicamento hpd','albanileria','pintura','pinturas','fumigacion'];
+function sugerirTipo(){ const c=document.getElementById('nCat').value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase(); document.getElementById('nTipo').value=CATS_MATERIAL.indexOf(c)!==-1?'Material':'Equipo'; }
 function llenarAreasNuevo(){
   const d=document.getElementById('nDepto').value, info=DEPTOS_INVENTARIO.find(x=>x.departamento===d);
   document.getElementById('nArea').innerHTML=info.areas.map(a=>`<option>${esc(a)}</option>`).join('');
@@ -601,10 +609,11 @@ function renderCatalogo(){
   const activos=CAT.filter(f=>f[1]===CAT_DEPTO && f[7]!=='NO').length;
   if(!filas.length){ el.innerHTML='<div class="empty">Sin artículos con este filtro.</div>'; return; }
   el.innerHTML=`<p class="sub">${activos} artículo(s) activos en ${esc(nombreDepto(CAT_DEPTO))}. Edita directo y presiona Guardar en el renglón.</p>
-   <div class="catwrap"><div class="catrow head"><span>Categoría${info.areas.length>1?' / Área':''}</span><span>Artículo</span><span>Unidad</span><span>Mínimo</span><span>Activo</span><span></span></div>
-   ${filas.map(f=>{const [id,,area,cat,art,uni,min,act]=f; return `<div class="catrow ${act==='NO'?'off':''}" data-id="${esc(id)}">
-     <div>${info.areas.length>1?`<select data-k="area" onchange="marcaCat(this)">${info.areas.map(a=>`<option ${a===area?'selected':''}>${esc(a)}</option>`).join('')}</select>`:''}<input data-k="categoria" value="${esc(cat)}" list="dlCats" oninput="marcaCat(this)" style="margin-top:${info.areas.length>1?4:0}px"></div>
+   <div class="catwrap"><div class="catrow head"><span>Categoría${info.areas.length>1?' / Área':''}</span><span>Artículo</span><span>Tipo</span><span>Unidad</span><span>Mínimo</span><span>Activo</span><span></span></div>
+   ${filas.map(f=>{const [id,,area,cat,art,uni,min,act,tipo]=f; const areasOpc=info.areas.indexOf(area)===-1?info.areas.concat([area]):info.areas; return `<div class="catrow ${act==='NO'?'off':''}" data-id="${esc(id)}">
+     <div>${info.areas.length>1?`<select data-k="area" onchange="marcaCat(this)">${areasOpc.map(a=>`<option ${a===area?'selected':''}>${esc(a)}</option>`).join('')}</select>`:''}<input data-k="categoria" value="${esc(cat)}" list="dlCats" oninput="marcaCat(this)" style="margin-top:${info.areas.length>1?4:0}px"></div>
      <div><input data-k="articulo" value="${esc(art)}" oninput="marcaCat(this)"><span class="idtag">${esc(id)}</span></div>
+     <select data-k="tipo" onchange="marcaCat(this)">${['Equipo','Material'].map(t=>`<option ${t===(tipo||'Equipo')?'selected':''}>${t}</option>`).join('')}</select>
      <input data-k="unidad" value="${esc(uni)}" list="dlUni" oninput="marcaCat(this)">
      <input data-k="stockMinimo" type="number" min="0" step="any" value="${esc(min)}" oninput="marcaCat(this)">
      <select data-k="activo" onchange="marcaCat(this)"><option value="SI" ${act!=='NO'?'selected':''}>Sí</option><option value="NO" ${act==='NO'?'selected':''}>Baja</option></select>
@@ -619,7 +628,7 @@ async function guardarCat(id,btn){
   try{
     const j=await apiPost(Object.assign(p,auth()));
     if(!j.ok){ document.getElementById('catMsg').innerHTML=`<div class="msg err">${esc(j.error)}</div>`; btn.disabled=false; btn.textContent='Guardar'; return; }
-    const f=CAT.find(x=>x[0]===id); if(f){ if(p.area!=null)f[2]=p.area; f[3]=p.categoria; f[4]=p.articulo; f[5]=p.unidad; f[6]=Number(p.stockMinimo)||0; f[7]=p.activo; }
+    const f=CAT.find(x=>x[0]===id); if(f){ if(p.area!=null)f[2]=p.area; f[3]=p.categoria; f[4]=p.articulo; f[5]=p.unidad; f[6]=Number(p.stockMinimo)||0; f[7]=p.activo; f[8]=p.tipo; }
     row.classList.remove('dirty'); row.classList.toggle('off',p.activo==='NO'); btn.textContent='✓';
     DATA=null; // la captura se recarga con el catálogo nuevo
     setTimeout(()=>{btn.textContent='Guardar';},1500);
@@ -628,7 +637,7 @@ async function guardarCat(id,btn){
 async function crearArticulo(){
   const p={accion:'inventario_catalogo_crear',departamento:document.getElementById('nDepto').value,area:document.getElementById('nArea').value,
     categoria:document.getElementById('nCat').value.trim().toUpperCase(),articulo:document.getElementById('nArt').value.trim(),
-    unidad:document.getElementById('nUni').value.trim().toUpperCase()||'PZA',stockMinimo:document.getElementById('nMin').value,clientToken:tokenNuevo()};
+    unidad:document.getElementById('nUni').value.trim().toUpperCase()||'PZA',stockMinimo:document.getElementById('nMin').value,tipo:document.getElementById('nTipo').value,clientToken:tokenNuevo()};
   const m=document.getElementById('nMsg');
   if(!p.articulo){ m.innerHTML='<span style="color:var(--bad)">Escribe el nombre del artículo.</span>'; return; }
   if(!p.categoria){ m.innerHTML='<span style="color:var(--bad)">Escribe la categoría.</span>'; return; }
