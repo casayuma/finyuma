@@ -16,76 +16,143 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
-body{font-family:var(--mono);background:var(--paper);color:var(--ink);line-height:1.5;font-size:15px}
-h1,h2,h3{font-family:var(--disp);font-weight:600;line-height:1.1}
-a{color:var(--blue)} button{font-family:var(--mono);cursor:pointer}
+body{font-family:var(--mono);background:var(--paper);color:var(--ink);line-height:1.5;font-size:14px}
+h1,h2,h3{font-family:var(--disp);font-weight:600;line-height:1.15}
+button{font-family:var(--mono);cursor:pointer}
+.hidden{display:none!important}
+
+/* ——— Login ——— */
 #gate{position:fixed;inset:0;background:var(--ok);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
 .gate-card{background:var(--paper);border-radius:2px;max-width:400px;width:100%;padding:40px 32px;box-shadow:0 30px 80px rgba(0,0,0,.3);text-align:center}
 .gate-eyebrow{font-size:11px;letter-spacing:.35em;text-transform:uppercase;color:var(--cactus);margin-bottom:12px}
 .gate-card h1{font-size:32px;color:var(--ok);margin-bottom:4px;font-weight:900}
 .gate-sub{font-size:12.5px;color:var(--cactus);margin-bottom:26px}
-.fld{text-align:left;margin-bottom:16px}
+.fld{text-align:left;margin-bottom:14px}
 .fld label{display:block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--cactus);margin-bottom:6px}
-.fld select,.fld input{width:100%;font-family:var(--mono);font-size:16px;padding:11px 12px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:2px;outline:none}
+.fld select,.fld input{width:100%;font-family:var(--mono);font-size:15px;padding:10px 12px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:2px;outline:none}
 .fld select:focus,.fld input:focus{border-color:var(--ok)}
 .fld input.pin{letter-spacing:.4em;text-align:center;font-size:22px}
-.gate-btn{margin-top:8px;width:100%;background:var(--ok);color:#fff;border:none;padding:14px;font-size:13px;letter-spacing:.15em;text-transform:uppercase;border-radius:2px;transition:background .2s}
-.gate-btn:hover{background:#346b43}
+.gate-btn{margin-top:8px;width:100%;background:var(--ok);color:#fff;border:none;padding:14px;font-size:13px;letter-spacing:.15em;text-transform:uppercase;border-radius:2px}
 .gate-btn.ghost{background:transparent;color:var(--ok);border:1px solid var(--line);margin-top:10px}
 .gate-err{color:var(--bad);font-size:12.5px;margin-top:14px;min-height:18px}
 .gate-info{color:var(--cactus);font-size:12px;margin-top:12px;min-height:16px}
-.hidden{display:none!important}
+
+/* ——— App ——— */
 #app{display:none;min-height:100vh}
-header.top{background:var(--ok);color:#fff;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+header.top{background:var(--ok);color:#fff;padding:12px 22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
 .top h1{font-size:20px;font-weight:900}
-.top .who{font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.9;display:flex;align-items:center;gap:14px}
-.top .who a, .top .who button{background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;padding:5px 12px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;border-radius:2px;text-decoration:none}
-main{max-width:1180px;margin:0 auto;padding:26px 18px 80px}
-.section-eyebrow{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--cactus);margin:26px 0 10px}
-.ctl{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:18px}
-.ctl .fld{margin-bottom:0;min-width:160px}
-select,.ctl input{font-family:var(--mono);font-size:14px;padding:9px 12px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:2px;outline:none}
-.tabsArea{display:flex;gap:2px;margin-bottom:18px;flex-wrap:wrap}
-.tabsArea button{background:#fff;border:1px solid var(--line);color:var(--cactus);padding:9px 16px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;border-radius:2px}
-.tabsArea button.active{background:var(--ok);color:#fff;border-color:var(--ok)}
-.banner{padding:12px 16px;border-radius:2px;font-size:12.5px;margin-bottom:18px}
-.banner.open{background:#e0efe0;border:1px solid var(--ok);color:var(--ok)}
-.banner.closed{background:#f2e6cf;border:1px solid var(--warn);color:var(--warn)}
-.banner.info{background:#dce7ea;border:1px solid var(--blue);color:var(--blue)}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
-.kpi{background:#fff;border:1px solid var(--line);border-left:3px solid var(--ok);border-radius:2px;padding:15px 16px}
-.kpi .k-lbl{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--cactus);margin-bottom:6px}
-.kpi .k-val{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
-.cat-group{margin-bottom:26px}
-.cat-group h3{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--cactus);margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
-.aud{width:100%;border-collapse:collapse;font-size:13px;margin-top:4px}
-.aud th{background:var(--cactus);color:var(--paper);text-align:left;padding:9px 11px;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:500}
-.aud td{padding:7px 11px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:middle}
-.aud tr:hover td{background:#efe9d8}
-.aud td.num{text-align:right}
-.qty-input{width:84px;font-family:var(--mono);font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:2px;text-align:right}
-.qty-input:disabled{background:var(--wool);color:var(--cactus)}
-.estado{font-size:15px}
-.pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;font-weight:600}
-.p-rojo{background:#f2d6dc;color:var(--bad)}
-.p-amarillo{background:#f2e6cf;color:var(--warn)}
-.p-verde{background:#e0efe0;color:var(--ok)}
-.p-gris{background:var(--wool);color:var(--cactus)}
-.corregido{font-size:10px;color:var(--purple);margin-left:6px}
-.cap-btn{background:var(--ok);color:#fff;border:none;padding:13px 24px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;border-radius:2px}
-.cap-btn:hover{background:#346b43}
-.cap-btn:disabled{background:var(--line);color:var(--cactus);cursor:not-allowed}
+.top .who{font-size:11px;letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top .who a,.top .who button{background:transparent;border:1px solid rgba(255,255,255,.45);color:#fff;padding:5px 12px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;border-radius:2px;text-decoration:none}
+nav.tabs{background:#fff;border-bottom:1px solid var(--line);padding:0 22px;display:flex;gap:4px;overflow-x:auto}
+nav.tabs button{background:none;border:none;border-bottom:3px solid transparent;padding:14px 14px 11px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--cactus);white-space:nowrap}
+nav.tabs button.active{color:var(--ok);border-bottom-color:var(--ok);font-weight:600}
+main{max-width:1080px;margin:0 auto;padding:22px 18px 120px}
+
+.ctl{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px}
+.ctl .fld{margin-bottom:0;min-width:170px}
+.ctl .fld.grow{flex:1;min-width:200px}
+.fixed-depto{font-family:var(--disp);font-size:22px;color:var(--ink);padding:6px 0}
+
+.banner{padding:12px 16px;border-radius:2px;font-size:13px;margin-bottom:16px;display:flex;gap:10px;align-items:flex-start}
+.banner b{font-weight:600}
+.banner.open{background:#e0efe0;border-left:4px solid var(--ok);color:#2d5c39}
+.banner.closed{background:#f5ecd8;border-left:4px solid var(--warn);color:#7a5c19}
+.banner.info{background:#dce7ea;border-left:4px solid var(--blue);color:var(--blue)}
+.banner.super{background:#f1e1ea;border-left:4px solid var(--purple);color:var(--purple)}
+
+.progress{background:#fff;border:1px solid var(--line);border-radius:3px;padding:14px 16px;margin-bottom:16px}
+.progress .row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12.5px;margin-bottom:8px}
+.progress .bar{height:8px;background:var(--wool);border-radius:4px;overflow:hidden}
+.progress .bar span{display:block;height:100%;background:var(--ok);transition:width .3s}
+.chipnum{display:inline-flex;gap:14px;flex-wrap:wrap}
+.chipnum span b{font-weight:600}
+
+.areas{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.areas button{background:#fff;border:1px solid var(--line);color:var(--cactus);padding:8px 16px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;border-radius:20px}
+.areas button.active{background:var(--ok);color:#fff;border-color:var(--ok)}
+
+.filtros{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.filtros input[type=search]{flex:1;min-width:200px;font-family:var(--mono);font-size:14px;padding:9px 12px;border:1px solid var(--line);border-radius:2px;background:#fff}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:2px;overflow:hidden;background:#fff}
+.seg button{background:none;border:none;padding:8px 12px;font-size:11.5px;color:var(--cactus);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:none}
+.seg button.active{background:var(--ink);color:#fff}
+.lnk{background:none;border:1px dashed var(--line);color:var(--blue);padding:8px 12px;font-size:11.5px;border-radius:2px}
+
+.cat{background:#fff;border:1px solid var(--line);border-radius:3px;margin-bottom:12px;overflow:hidden}
+.cat summary{list-style:none;cursor:pointer;padding:11px 16px;display:flex;justify-content:space-between;align-items:center;background:#faf7ee;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--cactus)}
+.cat summary::-webkit-details-marker{display:none}
+.cat summary .cnt{letter-spacing:0;text-transform:none;font-size:11.5px}
+.cat summary .cnt.done{color:var(--ok);font-weight:600}
+.it{display:grid;grid-template-columns:1fr 70px 80px 110px 26px;gap:10px;align-items:center;padding:8px 16px;border-top:1px solid #efe9d8}
+.it.head{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--cactus);background:#fff;padding-top:6px;padding-bottom:6px}
+.it .nm{font-size:13.5px}
+.it .nm small{display:block;color:var(--cactus);font-size:11px}
+.it .num{text-align:right;font-variant-numeric:tabular-nums;color:var(--cactus);font-size:12.5px}
+.it .num .lbl{display:none}
+.it input.q{width:100%;font-family:var(--mono);font-size:16px;padding:7px 9px;border:1px solid var(--line);border-radius:2px;text-align:right;background:#fff}
+.it input.q:focus{outline:none;border-color:var(--ok);box-shadow:0 0 0 2px #e0efe0}
+.it input.q.dirty{border-color:var(--warn);background:#fffaf0}
+.it .ro{text-align:right;font-weight:600;font-size:14px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--line);justify-self:center}
+.dot.rojo{background:var(--bad)} .dot.amarillo{background:var(--warn)} .dot.verde{background:var(--ok)}
+.corr{color:var(--purple);font-size:10px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--cactus);margin:-4px 0 14px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend .dot{width:10px;height:10px}
+
+.savebar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:#fff;padding:12px 18px;display:flex;align-items:center;justify-content:center;gap:16px;z-index:20;box-shadow:0 -6px 20px rgba(0,0,0,.15);flex-wrap:wrap}
+.savebar .txt{font-size:13px}
+.btn{background:var(--ok);color:#fff;border:none;padding:11px 22px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;border-radius:2px}
+.btn:disabled{background:var(--line);color:var(--cactus);cursor:not-allowed}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{padding:7px 12px;font-size:11px}
+
+.msg{padding:11px 14px;border-radius:2px;font-size:13px;margin-bottom:14px}
+.msg.ok{background:#e0efe0;color:var(--ok);border:1px solid var(--ok)}
+.msg.err{background:#f2d6dc;color:var(--bad);border:1px solid var(--bad)}
 .loading,.empty{text-align:center;padding:50px 20px;color:var(--cactus);font-size:13px}
 .spinner{width:26px;height:26px;border:3px solid var(--line);border-top-color:var(--ok);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 14px}
 @keyframes spin{to{transform:rotate(360deg)}}
-.errbox{background:#f2d6dc;border:1px solid var(--bad);color:var(--bad);padding:14px 16px;border-radius:2px;font-size:13px;margin:16px 0}
-.okmsg{background:#e0efe0;border:1px solid var(--ok);color:var(--ok);padding:10px 14px;border-radius:2px;font-size:13px;margin:12px 0}
-.note{font-size:11.5px;color:var(--cactus);margin-top:18px;font-style:italic}
-.admin-form{background:#fff;border:1px solid var(--line);border-radius:3px;padding:20px;max-width:720px;margin-bottom:22px}
-.admin-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:14px}
-.admin-grid .fld{margin-bottom:0}
-.saveBar{position:sticky;bottom:0;background:var(--paper);border-top:1px solid var(--line);padding:14px 0;margin-top:10px;display:flex;align-items:center;gap:14px}
-@media(max-width:560px){main{padding:20px 12px 70px}.admin-grid{grid-template-columns:1fr}}
+
+/* Resumen */
+table.res{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);font-size:13px}
+table.res th{background:var(--cactus);color:var(--paper);text-align:left;padding:9px 12px;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:500}
+table.res td{padding:10px 12px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+table.res td.n{text-align:right}
+table.res tr.click{cursor:pointer}
+table.res tr.click:hover td{background:#efe9d8}
+.mini{height:6px;background:var(--wool);border-radius:3px;overflow:hidden;width:90px;display:inline-block;vertical-align:middle;margin-right:8px}
+.mini span{display:block;height:100%;background:var(--ok)}
+h2.sec{font-size:20px;margin:6px 0 4px}
+p.sub{color:var(--cactus);font-size:12.5px;margin-bottom:16px}
+
+/* Catálogo */
+.nuevo{background:#fff;border:1px solid var(--line);border-radius:3px;padding:18px;margin-bottom:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
+.catrow{display:grid;grid-template-columns:1.2fr 2fr 80px 80px 90px 90px;gap:8px;align-items:center;padding:7px 12px;border-top:1px solid #efe9d8;background:#fff}
+.catrow.head{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--cactus);background:#faf7ee;border-top:none}
+.catrow input,.catrow select{width:100%;font-family:var(--mono);font-size:13px;padding:6px 7px;border:1px solid var(--line);border-radius:2px;background:#fff}
+.catrow.off{opacity:.55}
+.catrow.dirty input,.catrow.dirty select{border-color:var(--warn)}
+.catwrap{border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.idtag{font-size:10px;color:var(--cactus)}
+
+@media(max-width:640px){
+  main{padding:16px 12px 130px}
+  .it{grid-template-columns:1fr 96px 20px;grid-template-areas:"nm q dot" "meta meta meta";row-gap:4px}
+  .it.head{display:none}
+  .it .nm{grid-area:nm}
+  .it .q-wrap{grid-area:q}
+  .it .dot{grid-area:dot}
+  .it .num{grid-area:meta;text-align:left;display:inline}
+  .it .num .lbl{display:inline}
+  .it .metas{grid-area:meta;display:flex;gap:14px;font-size:11px;color:var(--cactus)}
+  .grid3{grid-template-columns:1fr}
+  .catrow{grid-template-columns:1fr 1fr;}
+  .catrow.head{display:none}
+}
+@media(min-width:641px){ .it .metas{display:contents} }
 </style>
 </head>
 <body>
@@ -116,26 +183,26 @@ select,.ctl input{font-family:var(--mono);font-size:14px;padding:9px 12px;border
     <h1>Casa Yuma · Inventario</h1>
     <div class="who"><span id="whoLabel"></span><a href="index.html">Portal</a><button onclick="logout()">Salir</button></div>
   </header>
+  <nav class="tabs" id="tabs"></nav>
   <main>
-    <div id="adminBody"></div>
-    <div class="section-eyebrow">Captura / consulta mensual</div>
-    <div id="ctlBody"></div>
-    <div id="globalMsg"></div>
-    <div id="bannerBody"></div>
-    <div id="tabsBody"></div>
-    <div id="listBody"><div class="loading"><div class="spinner"></div>Cargando…</div></div>
+    <section id="vCaptura"></section>
+    <section id="vResumen" class="hidden"></section>
+    <section id="vCatalogo" class="hidden"></section>
   </main>
+  <div class="savebar hidden" id="saveBar">
+    <span class="txt" id="saveTxt"></span>
+    <button class="btn sec sm" onclick="descartar()">Descartar</button>
+    <button class="btn" id="saveBtn" onclick="guardarMes()">Guardar</button>
+  </div>
 </div>
 
 <script>
-// ————— El directorio de colaboradores YA NO se copia aquí a mano —————
-// Igual que en index.html/pagos.html/requisiciones.html: el selector se llena en vivo desde la
-// pestaña "Usuarios" del Sheet (acción pública 'listar_colaboradores').
+// Selector de login: se llena en vivo desde la pestaña "Usuarios" (acción 'listar_colaboradores').
 const CONFIG={
   WEBAPP_URL:'https://script.google.com/macros/s/AKfycbwaQK50qEOFGvYxoy3wpS17uPzru1BQAs0TYwnEeD50M1fe3UfNWqcy1AwN1wDOlqM/exec',
 };
-// Departamentos de inventario y sus Areas (debe reflejar lo migrado en InventarioCatalogo).
-// 'Compras' es especial: lo ve/captura Líder Compras, no un líder con Departamento='Compras'.
+// Departamentos de inventario y sus áreas (debe reflejar InventarioCatalogo).
+// 'Compras' = Almacén general: lo captura Líder Compras.
 const DEPTOS_INVENTARIO=[
   {departamento:'Ama de llaves', areas:['Ama de llaves']},
   {departamento:'Mantenimiento', areas:['Mantenimiento']},
@@ -146,300 +213,436 @@ const DEPTOS_INVENTARIO=[
   {departamento:'Recepción', areas:['Front','Spa']},
   {departamento:'Compras', areas:['Almacén general']},
 ];
-const money=n=>(n===''||n==null||isNaN(n))?'–':Number(n).toLocaleString('es-MX');
-let SESSION=null, PENDING=null;
-let AREA_ACTIVA='';      // área seleccionada dentro de las filas ya cargadas (solo visual/agrupación)
-let ULTIMO_RESULTADO=null;
 const NIVELES_VALIDOS=['superfull','full','lider'];
+const nombreDepto=d=>d==='Compras'?'Almacén general':d;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>(n===''||n==null||isNaN(n))?'–':Number(n).toLocaleString('es-MX',{maximumFractionDigits:2});
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const mesTxt=m=>{const [y,mm]=String(m).split('-');return MESES[Number(mm)-1]+' '+y;};
+
+let SESSION=null, PENDING=null;
 function esSuperfull(){ return SESSION && SESSION.nivel==='superfull'; }
-function esFullOSuper(){ return SESSION && (SESSION.nivel==='full' || SESSION.nivel==='superfull'); }
+function esFullOSuper(){ return SESSION && (SESSION.nivel==='full'||SESSION.nivel==='superfull'); }
 function esLiderCompras(){ return SESSION && SESSION.nivel==='lider' && SESSION.rolEspecial==='compras'; }
 function esLider(){ return SESSION && SESSION.nivel==='lider'; }
 function administraCatalogo(){ return esFullOSuper() || esLiderCompras(); }
-function rolLabel(){
-  if(esSuperfull())return 'Superfull';
-  if(SESSION.nivel==='full')return 'Full';
-  if(esLiderCompras())return 'Líder Compras';
-  if(SESSION.nivel==='lider')return 'Líder';
-  return SESSION.nivel||'';
-}
-function miDepartamentoFijo(){
-  if(esLiderCompras()) return 'Compras';
-  if(esLider()) return SESSION.departamento||'';
-  return '';
-}
+function rolLabel(){ if(esSuperfull())return 'Superfull'; if(SESSION.nivel==='full')return 'Full'; if(esLiderCompras())return 'Líder Compras'; return 'Líder'; }
+function miDepartamentoFijo(){ if(esLiderCompras())return 'Compras'; if(esLider())return SESSION.departamento||''; return ''; }
+function mesPorDefecto(){ const h=new Date(); const d=new Date(h.getFullYear(),h.getMonth()-1,1); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+function tokenNuevo(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,10); }
 
+async function apiGet(params){params=Object.assign({},params,{_ts:Date.now()});const qs=Object.keys(params).map(k=>k+'='+encodeURIComponent(params[k])).join('&');const res=await fetch(CONFIG.WEBAPP_URL+'?'+qs,{cache:'no-store'});return res.json();}
+async function apiPost(body){const res=await fetch(CONFIG.WEBAPP_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return res.json();}
+const auth=()=>({id:SESSION.id,pin:SESSION.pin});
+
+// ————— Login (igual que los otros módulos) —————
 (function(){
   const sel=document.getElementById('userSel');
   sel.innerHTML='<option value="">Cargando…</option>';
   apiGet({accion:'listar_colaboradores'}).then(j=>{
-    if(!j || !j.ok || !j.usuarios || !j.usuarios.length){ sel.innerHTML='<option value="">— escribe tu número abajo —</option>'; return; }
+    if(!j||!j.ok||!j.usuarios||!j.usuarios.length){sel.innerHTML='<option value="">— escribe tu número abajo —</option>';return;}
     sel.innerHTML='';
     j.usuarios.forEach(u=>{const o=document.createElement('option');o.value=u.id;o.textContent=u.nombre;sel.appendChild(o);});
     sel.onchange=()=>{document.getElementById('userId').value=sel.value;};
     document.getElementById('userId').value=sel.value;
-  }).catch(()=>{ sel.innerHTML='<option value="">— escribe tu número abajo —</option>'; });
+  }).catch(()=>{sel.innerHTML='<option value="">— escribe tu número abajo —</option>';});
 })();
-
-async function apiGet(params){params=Object.assign({},params,{_ts:Date.now()});const qs=Object.keys(params).map(k=>k+'='+encodeURIComponent(params[k])).join('&');const res=await fetch(CONFIG.WEBAPP_URL+'?'+qs,{cache:'no-store'});return res.json();}
-// Token único por envío: si llega dos veces (doble clic), el backend no lo duplica.
-function tokenNuevo(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,10); }
-async function apiPost(body){const res=await fetch(CONFIG.WEBAPP_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return res.json();}
-
 (async function tryAutoLogin(){
   try{
-    const raw=sessionStorage.getItem('CY_FIN_SESSION');
-    if(!raw)return;
+    const raw=sessionStorage.getItem('CY_FIN_SESSION'); if(!raw)return;
     const s=JSON.parse(raw);
     const j=await apiGet({accion:'entrar',id:s.id,pin:s.pin});
-    if(j.ok){
-      const nivel=j.nivel||s.nivel;
-      if(NIVELES_VALIDOS.indexOf(nivel)===-1){return;}
-      SESSION={id:s.id,pin:s.pin,nombre:j.nombre||s.nombre,nivel:nivel,departamento:j.departamento||s.departamento||'',rolEspecial:j.rolEspecial||s.rolEspecial||''};
-      entrarApp();
-    }
-  }catch(e){/* si falla, se queda en el gate normal */}
+    if(j.ok){ const nivel=j.nivel||s.nivel; if(NIVELES_VALIDOS.indexOf(nivel)===-1)return;
+      SESSION={id:s.id,pin:s.pin,nombre:j.nombre||s.nombre,nivel,departamento:j.departamento||s.departamento||'',rolEspecial:j.rolEspecial||s.rolEspecial||''};
+      entrarApp(); }
+  }catch(e){}
 })();
-
 async function identificar(){
   const id=document.getElementById('userId').value.trim().toUpperCase();
   const err=document.getElementById('gateErr'),info=document.getElementById('gateInfo');
   err.textContent='';info.textContent='Verificando…';
   try{
-    const j=await apiGet({accion:'login',id:id});
+    const j=await apiGet({accion:'login',id});
     if(!j.ok){info.textContent='';err.textContent=j.error;return;}
     PENDING={id:j.id,nombre:j.nombre,nivel:j.nivel,departamento:j.departamento,rolEspecial:j.rolEspecial,tienePin:j.tienePin};info.textContent='';
     document.getElementById('step1').classList.add('hidden');document.getElementById('step2').classList.remove('hidden');
-    if(j.tienePin){document.getElementById('pinLabel').textContent='Tu PIN · '+j.nombre.split(' ')[0];document.getElementById('pinInput2wrap').classList.add('hidden');document.getElementById('pinBtn').textContent='Entrar';}
-    else{document.getElementById('pinLabel').textContent='Crea tu PIN · '+j.nombre.split(' ')[0];document.getElementById('pinInput2wrap').classList.remove('hidden');document.getElementById('pinBtn').textContent='Crear PIN y entrar';info.textContent='Primera vez: define un PIN de 4 a 6 dígitos.';}
+    const n=j.nombre.split(' ')[0];
+    if(j.tienePin){document.getElementById('pinLabel').textContent='Tu PIN · '+n;document.getElementById('pinInput2wrap').classList.add('hidden');document.getElementById('pinBtn').textContent='Entrar';}
+    else{document.getElementById('pinLabel').textContent='Crea tu PIN · '+n;document.getElementById('pinInput2wrap').classList.remove('hidden');document.getElementById('pinBtn').textContent='Crear PIN y entrar';info.textContent='Primera vez: define un PIN de 4 a 6 dígitos.';}
     document.getElementById('pinInput').focus();
-  }catch(e){info.textContent='';err.textContent='No se pudo conectar. Revisa CONFIG.WEBAPP_URL.';}
+  }catch(e){info.textContent='';err.textContent='No se pudo conectar.';}
 }
-function volverStep1(){document.getElementById('step2').classList.add('hidden');document.getElementById('step1').classList.remove('hidden');document.getElementById('gateErr').textContent='';document.getElementById('gateInfo').textContent='';document.getElementById('pinInput').value='';document.getElementById('pinInput2').value='';}
+function volverStep1(){document.getElementById('step2').classList.add('hidden');document.getElementById('step1').classList.remove('hidden');['gateErr','gateInfo'].forEach(i=>document.getElementById(i).textContent='');document.getElementById('pinInput').value='';document.getElementById('pinInput2').value='';}
 async function pinSubmit(){
   const pin=document.getElementById('pinInput').value.trim();const err=document.getElementById('gateErr');err.textContent='';
   if(!/^\d{4,6}$/.test(pin)){err.textContent='El PIN debe ser de 4 a 6 dígitos.';return;}
   try{
     let j;
-    if(PENDING.tienePin){j=await apiGet({accion:'entrar',id:PENDING.id,pin:pin});}
-    else{const pin2=document.getElementById('pinInput2').value.trim();if(pin!==pin2){err.textContent='Los PIN no coinciden.';return;}j=await apiPost({accion:'crearPin',id:PENDING.id,pin:pin});}
+    if(PENDING.tienePin){j=await apiGet({accion:'entrar',id:PENDING.id,pin});}
+    else{const pin2=document.getElementById('pinInput2').value.trim();if(pin!==pin2){err.textContent='Los PIN no coinciden.';return;}j=await apiPost({accion:'crearPin',id:PENDING.id,pin});}
     if(!j.ok){err.textContent=j.error;return;}
     const nivel=j.nivel||PENDING.nivel;
     if(NIVELES_VALIDOS.indexOf(nivel)===-1){err.textContent='Tu usuario no tiene acceso a Inventario.';return;}
-    SESSION={id:PENDING.id,pin:pin,nombre:j.nombre||PENDING.nombre,nivel:nivel,departamento:j.departamento||PENDING.departamento||'',rolEspecial:j.rolEspecial||PENDING.rolEspecial||''};
+    SESSION={id:PENDING.id,pin,nombre:j.nombre||PENDING.nombre,nivel,departamento:j.departamento||PENDING.departamento||'',rolEspecial:j.rolEspecial||PENDING.rolEspecial||''};
     entrarApp();
   }catch(e){err.textContent='No se pudo conectar.';}
 }
 document.getElementById('pinInput').addEventListener('keydown',e=>{if(e.key==='Enter')pinSubmit();});
 document.getElementById('pinInput2').addEventListener('keydown',e=>{if(e.key==='Enter')pinSubmit();});
 document.getElementById('userId').addEventListener('keydown',e=>{if(e.key==='Enter')identificar();});
+function logout(){ if(hayCambios() && !confirm('Tienes cambios sin guardar. ¿Salir de todos modos?'))return; try{sessionStorage.removeItem('CY_FIN_SESSION');}catch(e){} EDIT={};ORIG={}; location.reload(); }
 
+// ————— Navegación por pestañas —————
+let VISTA='captura';
 function entrarApp(){
   document.getElementById('gate').style.display='none';
   document.getElementById('app').style.display='block';
   document.getElementById('whoLabel').textContent=SESSION.nombre+' · '+rolLabel();
   try{sessionStorage.setItem('CY_FIN_SESSION',JSON.stringify(SESSION));}catch(e){}
-  renderAdminBlock();
-  renderControles();
+  const tabs=[{id:'captura',t:SESSION.nivel==='full'?'Consultar':'Capturar inventario'}];
+  if(esFullOSuper()) tabs.push({id:'resumen',t:'Resumen del hotel'});
+  if(administraCatalogo()) tabs.push({id:'catalogo',t:'Catálogo de artículos'});
+  const nav=document.getElementById('tabs');
+  if(tabs.length===1){ nav.classList.add('hidden'); }
+  nav.innerHTML=tabs.map(x=>`<button data-v="${x.id}" onclick="irA('${x.id}')">${x.t}</button>`).join('');
+  renderCapturaShell();
+  irA('captura');
+}
+function irA(v){
+  if(VISTA==='captura' && v!=='captura' && hayCambios() && !confirm('Tienes cantidades sin guardar. ¿Cambiar de pestaña? (se conservan mientras no recargues)')) return;
+  VISTA=v;
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.v===v));
+  document.getElementById('vCaptura').classList.toggle('hidden',v!=='captura');
+  document.getElementById('vResumen').classList.toggle('hidden',v!=='resumen');
+  document.getElementById('vCatalogo').classList.toggle('hidden',v!=='catalogo');
+  actualizarSaveBar();
+  if(v==='captura' && !DATA) cargarMes();
+  if(v==='resumen') cargarResumen();
+  if(v==='catalogo') renderCatalogoShell();
+}
+
+// ═════════════ 1) CAPTURA ═════════════
+let DATA=null, EDIT={}, ORIG={}, AREA='', FILTRO='todos', BUSCA='', PUEDE_EDITAR=false;
+
+function renderCapturaShell(){
+  const fijo=miDepartamentoFijo();
+  const deptoCtl = fijo
+    ? `<div class="fld"><label>Departamento</label><div class="fixed-depto">${esc(nombreDepto(fijo))}</div></div>`
+    : `<div class="fld"><label>Departamento</label><select id="fDepto" onchange="cambiarFiltroCaptura()">${DEPTOS_INVENTARIO.map(d=>`<option value="${esc(d.departamento)}">${esc(nombreDepto(d.departamento))}</option>`).join('')}</select></div>`;
+  document.getElementById('vCaptura').innerHTML=`
+    <div class="ctl">${deptoCtl}
+      <div class="fld"><label>Mes que se reporta</label><input id="fMes" type="month" value="${mesPorDefecto()}" max="${mesPorDefecto()}" onchange="cambiarFiltroCaptura()"></div>
+    </div>
+    <div id="cMsg"></div>
+    <div id="cBody"><div class="loading"><div class="spinner"></div>Cargando…</div></div>`;
+}
+function deptoActual(){ return miDepartamentoFijo() || (document.getElementById('fDepto')||{}).value || DEPTOS_INVENTARIO[0].departamento; }
+function mesActual(){ return (document.getElementById('fMes')||{}).value || mesPorDefecto(); }
+function cambiarFiltroCaptura(){
+  if(hayCambios() && !confirm('Tienes cantidades sin guardar. Si cambias de departamento o mes se pierden. ¿Continuar?')){
+    if(DATA){ const f=document.getElementById('fDepto'); if(f) f.value=DATA.departamento; document.getElementById('fMes').value=DATA.mes; }
+    return;
+  }
+  document.getElementById('cMsg').innerHTML='';
   cargarMes();
 }
-function logout(){try{sessionStorage.removeItem('CY_FIN_SESSION');}catch(e){}location.reload();}
-
-function mesPorDefecto(){
-  const hoy=new Date();
-  const d=new Date(hoy.getFullYear(), hoy.getMonth()-1, 1);
-  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+function verDepto(depto){ // desde el Resumen
+  irA('captura');
+  const f=document.getElementById('fDepto'); if(f) f.value=depto;
+  document.getElementById('fMes').value=RESUMEN_MES||mesPorDefecto();
+  EDIT={};ORIG={}; cargarMes();
 }
-
-// ————— Controles (depto + mes) —————
-function renderControles(){
-  const fijo=miDepartamentoFijo();
-  const ctl=document.getElementById('ctlBody');
-  let selDepto='';
-  if(fijo){
-    const info=DEPTOS_INVENTARIO.find(d=>d.departamento===fijo);
-    selDepto=`<div class="fld"><label>Departamento</label><input value="${fijo}" disabled></div>`;
-  } else {
-    selDepto=`<div class="fld"><label>Departamento</label><select id="fDepto" onchange="limpiarMsgYCargar()">
-      <option value="">Todos (consolidado)</option>
-      ${DEPTOS_INVENTARIO.map(d=>`<option value="${d.departamento}">${d.departamento==='Compras'?'Almacén general':d.departamento}</option>`).join('')}
-    </select></div>`;
-  }
-  ctl.innerHTML=`<div class="ctl">
-    ${selDepto}
-    <div class="fld"><label>Mes a reportar</label><input id="fMes" type="month" value="${mesPorDefecto()}" onchange="limpiarMsgYCargar()"></div>
-  </div>`;
-}
-
-function limpiarMsgYCargar(){ document.getElementById('globalMsg').innerHTML=''; cargarMes(); }
 
 async function cargarMes(){
-  AREA_ACTIVA='';
-  const mes=(document.getElementById('fMes')||{}).value||mesPorDefecto();
-  const fijo=miDepartamentoFijo();
-  const depto=fijo || (document.getElementById('fDepto')||{}).value || '';
-  const listBody=document.getElementById('listBody');
-  listBody.innerHTML='<div class="loading"><div class="spinner"></div>Cargando…</div>';
-  document.getElementById('bannerBody').innerHTML='';
-  document.getElementById('tabsBody').innerHTML='';
+  const body=document.getElementById('cBody');
+  body.innerHTML='<div class="loading"><div class="spinner"></div>Cargando artículos…</div>';
+  EDIT={}; ORIG={}; AREA=''; actualizarSaveBar();
   try{
-    const j=await apiGet({accion:'inventario_list_mes',id:SESSION.id,pin:SESSION.pin,mes,departamento:depto});
-    if(!j.ok){ listBody.innerHTML=`<div class="errbox">${j.error}</div>`; return; }
-    ULTIMO_RESULTADO=j;
-    renderBanner(j);
-    renderTabsArea(j);
-    renderTabla(j);
-  }catch(e){ listBody.innerHTML='<div class="errbox">No se pudo cargar.</div>'; }
+    const j=await apiGet(Object.assign({accion:'inventario_list_mes',mes:mesActual(),departamento:deptoActual()},auth()));
+    if(!j.ok){ body.innerHTML=`<div class="msg err">${esc(j.error)}</div>`; return; }
+    DATA=j;
+    // Un líder solo guarda el mes que acaba de cerrar (el backend también lo valida).
+    PUEDE_EDITAR = !!j.puedeEditar && (esSuperfull() || j.mes===mesPorDefecto());
+    j.filas.forEach(f=>{ const v=f[7]===''?'':String(f[7]); EDIT[f[0]]=v; ORIG[f[0]]=v; });
+    const areas=[...new Set(j.filas.map(f=>f[2]))];
+    AREA=areas[0]||'';
+    renderCaptura();
+  }catch(e){ body.innerHTML='<div class="msg err">No se pudo cargar. Revisa tu conexión e intenta de nuevo.</div>'; }
 }
 
-function renderBanner(j){
-  const b=document.getElementById('bannerBody');
-  if(!j.departamento){ b.innerHTML=`<div class="banner info">Vista consolidada de todos los departamentos para ${j.mes} — solo lectura.</div>`; return; }
-  if(j.puedeEditar && j.ventanaAbierta){
-    b.innerHTML=`<div class="banner open">Ventana de carga abierta — puedes capturar/editar ${j.mes} hasta el día 5 del mes en curso.</div>`;
-  } else if(j.puedeEditar && !j.ventanaAbierta){
-    b.innerHTML=`<div class="banner info">La ventana normal ya cerró, pero como Superfull puedes capturar/corregir ${j.mes} de todas formas. Quedará marcado como corrección.</div>`;
-  } else if(j.ventanaAbierta){
-    b.innerHTML=`<div class="banner closed">La ventana está abierta, pero tu nivel de acceso no permite capturar este departamento.</div>`;
-  } else {
-    b.innerHTML=`<div class="banner closed">Ventana de carga cerrada (solo los primeros 5 días del mes). Estás viendo ${j.mes} en modo solo lectura.</div>`;
-  }
+function estado(cant, min){
+  if(cant===''||cant==null) return 'gris';
+  const c=Number(cant), m=Number(min)||0;
+  if(m<=0) return 'verde';
+  if(c<m) return 'rojo';
+  if(c<m*1.3) return 'amarillo';
+  return 'verde';
 }
 
-// Cuando se ve un solo depto, la pestaña es el Area (ej. "Front"/"Spa"); en el consolidado
-// (todos los deptos) se combina "Departamento · Area" para no mezclar áreas de distinto depto.
-function grupoKey(f, esConsolidado){ return esConsolidado ? (f[1]+' · '+f[2]) : f[2]; }
-function renderTabsArea(j){
-  const esConsolidado=!j.departamento;
-  const grupos=[...new Set(j.filas.map(f=>grupoKey(f,esConsolidado)))];
-  const tabsBody=document.getElementById('tabsBody');
-  if(grupos.length<=1){ AREA_ACTIVA=grupos[0]||''; tabsBody.innerHTML=''; return; }
-  if(!AREA_ACTIVA || grupos.indexOf(AREA_ACTIVA)===-1) AREA_ACTIVA=grupos[0];
-  tabsBody.innerHTML=`<div class="tabsArea">${grupos.map(a=>`<button class="${a===AREA_ACTIVA?'active':''}" onclick="cambiarArea('${a.replace(/'/g,"\\'")}')">${a}</button>`).join('')}</div>`;
-}
-function cambiarArea(a){ AREA_ACTIVA=a; renderTabsArea(ULTIMO_RESULTADO); renderTabla(ULTIMO_RESULTADO); }
-
-function estadoFila(cantidad, stockMinimo){
-  if(cantidad===''||cantidad==null) return {clase:'p-gris', texto:'Sin datos'};
-  const c=Number(cantidad), m=Number(stockMinimo)||0;
-  if(m<=0) return {clase:'p-gris', texto:'Sin mínimo'};
-  if(c<m) return {clase:'p-rojo', texto:'🔴 Bajo mínimo'};
-  if(c<m*1.3) return {clase:'p-amarillo', texto:'🟡 Alerta'};
-  return {clase:'p-verde', texto:'🟢 OK'};
+function bannerCaptura(){
+  const j=DATA, mes='<b>'+mesTxt(j.mes)+'</b>';
+  if(PUEDE_EDITAR && j.ventanaAbierta && !esSuperfull())
+    return `<div class="banner open">✏️ <div>Cuenta lo que tienes físicamente y anótalo. Estás reportando el cierre de ${mes}. Tienes hasta el <b>día 5</b> para guardar.</div></div>`;
+  if(PUEDE_EDITAR && esSuperfull())
+    return `<div class="banner super">👁 <div>Así lo ve el líder al capturar. Como Superfull puedes guardar ${mes}${j.ventanaAbierta?'':' aunque la ventana esté cerrada — quedará marcado como <b>corrección</b>'}.</div></div>`;
+  if(SESSION.nivel==='full')
+    return `<div class="banner info">ℹ️ <div>Consulta de ${mes}. Full solo consulta; la captura la hace cada líder.</div></div>`;
+  if(j.ventanaAbierta && j.mes!==mesPorDefecto())
+    return `<div class="banner info">ℹ️ <div>Estás viendo ${mes} (historial). Para capturar, elige <b>${mesTxt(mesPorDefecto())}</b>.</div></div>`;
+  return `<div class="banner closed">🔒 <div>La captura se abre del <b>día 1 al 5</b> de cada mes. Ahora estás viendo ${mes} en modo consulta.</div></div>`;
 }
 
-function renderTabla(j){
-  const listBody=document.getElementById('listBody');
-  if(!j.filas.length){ listBody.innerHTML='<div class="empty">No hay artículos de catálogo para esta vista.</div>'; return; }
-  const esConsolidado=!j.departamento;
-  let filas=j.filas;
-  if(AREA_ACTIVA) filas=filas.filter(f=>grupoKey(f,esConsolidado)===AREA_ACTIVA);
+function renderCaptura(){
+  const j=DATA, body=document.getElementById('cBody');
+  if(!j.filas.length){ body.innerHTML=bannerCaptura()+'<div class="empty">Este departamento todavía no tiene artículos en el catálogo.</div>'; return; }
+  const areas=[...new Set(j.filas.map(f=>f[2]))];
+  const areasHtml = areas.length>1 ? `<div class="areas">${areas.map(a=>`<button class="${a===AREA?'active':''}" onclick="cambiarArea('${esc(a).replace(/'/g,"\\'")}')">${esc(a)}</button>`).join('')}</div>` : '';
+  const prevBtn = PUEDE_EDITAR && j.filas.some(f=>f[8]!=='' ) ? `<button class="lnk" onclick="copiarAnterior()">↺ Copiar mes anterior en los vacíos</button>` : '';
+  body.innerHTML = bannerCaptura()
+    + `<div class="progress" id="prog"></div>`
+    + areasHtml
+    + `<div class="filtros">
+        <input type="search" id="fBusca" placeholder="Buscar artículo…" value="${esc(BUSCA)}" oninput="BUSCA=this.value;renderLista()">
+        <div class="seg">${[['todos','Todos'],['pend','Sin capturar'],['bajo','Bajo mínimo']].map(([k,t])=>`<button class="${FILTRO===k?'active':''}" onclick="FILTRO='${k}';renderCaptura()">${t}</button>`).join('')}</div>
+        ${prevBtn}
+      </div>
+      <div class="legend"><span><i class="dot rojo"></i>Bajo el mínimo</span><span><i class="dot amarillo"></i>Cerca del mínimo</span><span><i class="dot verde"></i>OK</span><span><i class="dot"></i>Sin capturar</span></div>
+      <div id="lista"></div>`;
+  renderLista(); renderProgreso();
+}
+function cambiarArea(a){ AREA=a; renderCaptura(); }
 
-  // KPIs rápidos
-  let rojos=0, amarillos=0, sinDatos=0;
-  j.filas.forEach(f=>{
-    const e=estadoFila(f[7], f[6]);
-    if(e.clase==='p-rojo') rojos++;
-    else if(e.clase==='p-amarillo') amarillos++;
-    else if(e.clase==='p-gris' && f[7]==='') sinDatos++;
+function filasVisibles(){
+  const q=BUSCA.trim().toLowerCase();
+  return DATA.filas.filter(f=>{
+    if(AREA && f[2]!==AREA) return false;
+    if(q && String(f[4]).toLowerCase().indexOf(q)===-1 && String(f[3]).toLowerCase().indexOf(q)===-1) return false;
+    const v=EDIT[f[0]];
+    if(FILTRO==='pend' && v!=='') return false;
+    if(FILTRO==='bajo' && estado(v,f[6])!=='rojo') return false;
+    return true;
   });
-  const kpis=`<div class="kpis">
-    <div class="kpi"><div class="k-lbl">Bajo mínimo</div><div class="k-val">${rojos}</div></div>
-    <div class="kpi"><div class="k-lbl">En alerta</div><div class="k-val">${amarillos}</div></div>
-    <div class="kpi"><div class="k-lbl">Sin capturar</div><div class="k-val">${sinDatos}</div></div>
-    <div class="kpi"><div class="k-lbl">Total artículos</div><div class="k-val">${j.filas.length}</div></div>
-  </div>`;
-
-  // Agrupar por categoría
-  const porCategoria={};
-  filas.forEach(f=>{ const cat=f[3]||'OTROS'; (porCategoria[cat]=porCategoria[cat]||[]).push(f); });
-  const categorias=Object.keys(porCategoria).sort((a,b)=>a.localeCompare(b,'es'));
-
-  const grupos=categorias.map(cat=>{
-    const items=porCategoria[cat];
-    const filasHtml=items.map(f=>{
-      const [id, departamento, area, categoria, articulo, unidad, stockMinimo, cantidad, cantidadAnterior, capturadoPor, fecha, corregido]=f;
-      const e=estadoFila(cantidad, stockMinimo);
-      const inputHtml = j.puedeEditar
-        ? `<input class="qty-input" type="number" min="0" step="1" data-id="${id}" value="${cantidad===''?'':cantidad}">`
-        : `<span>${cantidad===''?'–':money(cantidad)}</span>`;
-      return `<tr>
-        <td>${articulo}</td><td>${unidad}</td><td class="num">${money(stockMinimo)}</td>
-        <td class="num">${cantidadAnterior===''?'–':money(cantidadAnterior)}</td>
-        <td class="num">${inputHtml}</td>
-        <td><span class="pill ${e.clase}">${e.texto}</span>${corregido?'<div class="corregido">Corregido por Superfull</div>':''}</td>
-      </tr>`;
-    }).join('');
-    return `<div class="cat-group"><h3>${cat}</h3>
-      <div style="overflow-x:auto"><table class="aud"><thead><tr>
-        <th>Artículo</th><th>Unidad</th><th>Stock mín.</th><th>Mes anterior</th><th>Cantidad</th><th>Estado</th>
-      </tr></thead><tbody>${filasHtml}</tbody></table></div>
-    </div>`;
-  }).join('');
-
-  let saveBar='';
-  if(j.puedeEditar){
-    saveBar=`<div class="saveBar">
-      <button class="cap-btn" onclick="guardarMes()">Guardar ${j.mes}</button>
-    </div>`;
-  }
-
-  listBody.innerHTML = kpis + grupos + saveBar;
 }
+function renderLista(){
+  const cont=document.getElementById('lista'); if(!cont) return;
+  const filas=filasVisibles();
+  if(!filas.length){ cont.innerHTML='<div class="empty">Nada que mostrar con este filtro.</div>'; return; }
+  const porCat={}; filas.forEach(f=>{ const c=f[3]||'OTROS'; (porCat[c]=porCat[c]||[]).push(f); });
+  const cats=Object.keys(porCat).sort((a,b)=>a.localeCompare(b,'es'));
+  cont.innerHTML=cats.map(cat=>{
+    const items=porCat[cat];
+    const hechos=items.filter(f=>EDIT[f[0]]!=='').length;
+    return `<details class="cat" open><summary><span>${esc(cat)}</span><span class="cnt ${hechos===items.length?'done':''}" data-cat="${esc(cat)}">${hechos}/${items.length} ${hechos===items.length?'✓':''}</span></summary>
+      <div class="it head"><span>Artículo</span><span class="num">Mínimo</span><span class="num">Mes ant.</span><span style="text-align:right">Hay hoy</span><span></span></div>
+      ${items.map(filaHtml).join('')}</details>`;
+  }).join('');
+}
+function filaHtml(f){
+  const [id,,,,art,uni,min,,ant,,,corr]=f;
+  const v=EDIT[id];
+  const campo = PUEDE_EDITAR
+    ? `<input class="q${v!==ORIG[id]?' dirty':''}" type="text" inputmode="decimal" data-id="${esc(id)}" value="${esc(v)}" placeholder="0" oninput="onQty(this)" onkeydown="onQtyKey(event,this)">`
+    : `<div class="ro">${v===''?'–':fmt(v)}</div>`;
+  return `<div class="it" data-row="${esc(id)}">
+    <div class="nm">${esc(art)}<small>${esc(uni)}${corr?' · <span class="corr">corregido por Superfull</span>':''}</small></div>
+    <div class="metas"><span class="num"><span class="lbl">Mín. </span>${fmt(min)}</span><span class="num"><span class="lbl">Mes ant. </span>${ant===''?'–':fmt(ant)}</span></div>
+    <div class="q-wrap">${campo}</div>
+    <i class="dot ${estado(v,min)}" title="${{rojo:'Bajo el mínimo',amarillo:'Cerca del mínimo',verde:'OK',gris:'Sin capturar'}[estado(v,min)]}"></i>
+  </div>`;
+}
+function onQty(inp){
+  let v=inp.value.replace(',','.').replace(/[^0-9.]/g,'');
+  const p=v.split('.'); if(p.length>2) v=p[0]+'.'+p.slice(1).join('');
+  if(v!==inp.value) inp.value=v;
+  const id=inp.dataset.id; EDIT[id]=v;
+  inp.classList.toggle('dirty', v!==ORIG[id]);
+  const f=DATA.filas.find(x=>String(x[0])===id);
+  const dot=inp.closest('.it').querySelector('.dot'); dot.className='dot '+estado(v,f[6]);
+  const cat=f[3]||'OTROS', items=filasVisibles().filter(x=>(x[3]||'OTROS')===cat), h=items.filter(x=>EDIT[x[0]]!=='').length;
+  const c=document.querySelector(`.cnt[data-cat="${CSS.escape(cat)}"]`); if(c){ c.textContent=h+'/'+items.length+(h===items.length?' ✓':''); c.classList.toggle('done',h===items.length); }
+  renderProgreso(); actualizarSaveBar();
+}
+function onQtyKey(e,inp){
+  if(e.key==='Enter'||e.key==='ArrowDown'){ e.preventDefault(); const all=[...document.querySelectorAll('input.q')]; const n=all[all.indexOf(inp)+1]; if(n){n.focus();n.select();} }
+  if(e.key==='ArrowUp'){ e.preventDefault(); const all=[...document.querySelectorAll('input.q')]; const n=all[all.indexOf(inp)-1]; if(n){n.focus();n.select();} }
+}
+function renderProgreso(){
+  const el=document.getElementById('prog'); if(!el||!DATA) return;
+  const tot=DATA.filas.length, hechos=DATA.filas.filter(f=>EDIT[f[0]]!=='').length;
+  const rojos=DATA.filas.filter(f=>estado(EDIT[f[0]],f[6])==='rojo').length;
+  const amar=DATA.filas.filter(f=>estado(EDIT[f[0]],f[6])==='amarillo').length;
+  const pct=tot?Math.round(hechos*100/tot):0;
+  el.innerHTML=`<div class="row"><span><b>${hechos} de ${tot}</b> artículos capturados (${pct}%)</span>
+    <span class="chipnum"><span style="color:var(--bad)">● <b>${rojos}</b> bajo mínimo</span><span style="color:var(--warn)">● <b>${amar}</b> cerca</span></span></div>
+    <div class="bar"><span style="width:${pct}%"></span></div>`;
+}
+function copiarAnterior(){
+  let n=0;
+  DATA.filas.forEach(f=>{ if(EDIT[f[0]]==='' && f[8]!==''){ EDIT[f[0]]=String(f[8]); n++; } });
+  renderCaptura(); actualizarSaveBar();
+  document.getElementById('cMsg').innerHTML=`<div class="msg ok">Se copiaron ${n} cantidades del mes anterior. Revísalas antes de guardar: deben ser lo que hay HOY.</div>`;
+}
+
+function cambios(){ return DATA ? DATA.filas.filter(f=>EDIT[f[0]]!==ORIG[f[0]] && EDIT[f[0]]!=='') : []; }
+function hayCambios(){ return cambios().length>0; }
+function actualizarSaveBar(){
+  const bar=document.getElementById('saveBar');
+  const n=cambios().length;
+  if(VISTA!=='captura' || !PUEDE_EDITAR || !n){ bar.classList.add('hidden'); return; }
+  bar.classList.remove('hidden');
+  document.getElementById('saveTxt').textContent=n+' cantidad'+(n===1?'':'es')+' sin guardar · '+mesTxt(DATA.mes);
+}
+function descartar(){ if(!confirm('¿Descartar los cambios sin guardar?'))return; Object.keys(ORIG).forEach(k=>EDIT[k]=ORIG[k]); renderCaptura(); actualizarSaveBar(); }
 
 async function guardarMes(){
-  const mes=ULTIMO_RESULTADO.mes;
-  const departamento=ULTIMO_RESULTADO.departamento;
-  const inputs=[...document.querySelectorAll('.qty-input')];
-  const items=inputs.map(inp=>({id:inp.dataset.id, cantidad:inp.value===''?'':inp.value}));
-  const msg=document.getElementById('globalMsg');
-  msg.innerHTML='<div class="okmsg">Guardando…</div>';
+  const items=cambios().map(f=>({id:f[0],cantidad:EDIT[f[0]]}));
+  if(!items.length) return;
+  const btn=document.getElementById('saveBtn'); btn.disabled=true; btn.textContent='Guardando…';
+  const msg=document.getElementById('cMsg');
   try{
-    const j=await apiPost({accion:'inventario_guardar_mes',id:SESSION.id,pin:SESSION.pin,mes,departamento,items,clientToken:tokenNuevo()});
-    if(!j.ok){ msg.innerHTML=`<div class="errbox">${j.error}</div>`; return; }
-    msg.innerHTML=`<div class="okmsg">Guardado: ${j.guardados} artículo(s)${j.omitidos?(' · omitidos: '+j.omitidos):''}${j.corregido?' · marcado como corrección':''}</div>`;
-    await cargarMes();
-  }catch(e){ msg.innerHTML='<div class="errbox">No se pudo guardar.</div>'; }
+    const j=await apiPost(Object.assign({accion:'inventario_guardar_mes',mes:DATA.mes,departamento:DATA.departamento,items,clientToken:tokenNuevo()},auth()));
+    if(!j.ok){ msg.innerHTML=`<div class="msg err">${esc(j.error)}</div>`; return; }
+    items.forEach(it=>ORIG[it.id]=EDIT[it.id]);
+    msg.innerHTML=`<div class="msg ok">✓ Guardado: ${j.guardados} artículo(s)${j.omitidos?(' · '+j.omitidos+' omitido(s)'):''}${j.corregido?' · marcado como corrección':''}.</div>`;
+    renderCaptura(); actualizarSaveBar();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }catch(e){ msg.innerHTML='<div class="msg err">No se pudo guardar (sin conexión). Tus cantidades siguen aquí; intenta de nuevo.</div>'; }
+  finally{ btn.disabled=false; btn.textContent='Guardar'; }
+}
+window.addEventListener('beforeunload',e=>{ if(hayCambios()){ e.preventDefault(); e.returnValue=''; } });
+
+// ═════════════ 2) RESUMEN (Full / Superfull) ═════════════
+let RESUMEN_MES='';
+async function cargarResumen(){
+  const v=document.getElementById('vResumen');
+  if(!RESUMEN_MES) RESUMEN_MES=mesPorDefecto();
+  v.innerHTML=`<h2 class="sec">Resumen del hotel</h2><p class="sub">Avance de captura y alertas por departamento. Toca un renglón para ver el detalle.</p>
+    <div class="ctl"><div class="fld"><label>Mes</label><input type="month" id="rMes" value="${RESUMEN_MES}" max="${mesPorDefecto()}" onchange="RESUMEN_MES=this.value;cargarResumen()"></div></div>
+    <div id="rBody"><div class="loading"><div class="spinner"></div>Cargando…</div></div>`;
+  try{
+    const j=await apiGet(Object.assign({accion:'inventario_list_mes',mes:RESUMEN_MES,departamento:''},auth()));
+    const rb=document.getElementById('rBody');
+    if(!j.ok){ rb.innerHTML=`<div class="msg err">${esc(j.error)}</div>`; return; }
+    const g={};
+    j.filas.forEach(f=>{
+      const k=f[1]+'|'+f[2];
+      if(!g[k]) g[k]={depto:f[1],area:f[2],tot:0,cap:0,rojo:0,amar:0,quien:'',fecha:''};
+      const x=g[k]; x.tot++;
+      if(f[7]!==''){ x.cap++; if(f[10]>x.fecha){x.fecha=f[10];x.quien=f[9];} }
+      const e=estado(f[7],f[6]); if(e==='rojo')x.rojo++; if(e==='amarillo')x.amar++;
+    });
+    const lista=Object.values(g);
+    const tot=lista.reduce((a,x)=>a+x.tot,0), cap=lista.reduce((a,x)=>a+x.cap,0), rojo=lista.reduce((a,x)=>a+x.rojo,0);
+    const bajos=j.filas.filter(f=>estado(f[7],f[6])==='rojo');
+    rb.innerHTML=`
+      <div class="progress"><div class="row"><span><b>${cap} de ${tot}</b> artículos capturados en ${mesTxt(j.mes)}</span><span style="color:var(--bad)">● <b>${rojo}</b> bajo mínimo</span></div>
+        <div class="bar"><span style="width:${tot?Math.round(cap*100/tot):0}%"></span></div></div>
+      <div style="overflow-x:auto"><table class="res"><thead><tr><th>Departamento</th><th>Área</th><th>Avance</th><th class="n">Bajo mín.</th><th class="n">Cerca</th><th>Capturó</th></tr></thead><tbody>
+      ${lista.map(x=>{const p=Math.round(x.cap*100/x.tot);return `<tr class="click" onclick="verDepto('${esc(x.depto).replace(/'/g,"\\'")}')">
+        <td><b>${esc(nombreDepto(x.depto))}</b></td><td>${x.area!==x.depto&&x.area!==nombreDepto(x.depto)?esc(x.area):''}</td>
+        <td><span class="mini"><span style="width:${p}%"></span></span>${x.cap}/${x.tot}${p===100?' ✓':''}</td>
+        <td class="n" style="color:${x.rojo?'var(--bad)':'inherit'}">${x.rojo||'–'}</td><td class="n">${x.amar||'–'}</td>
+        <td>${x.quien?esc(x.quien)+' <span class="idtag">'+esc(x.fecha)+'</span>':'<span style="color:var(--warn)">Pendiente</span>'}</td></tr>`;}).join('')}
+      </tbody></table></div>
+      ${bajos.length?`<h2 class="sec" style="margin-top:26px">Bajo el mínimo (${bajos.length})</h2><p class="sub">Candidatos a requisición.</p>
+      <div style="overflow-x:auto"><table class="res"><thead><tr><th>Departamento</th><th>Artículo</th><th class="n">Hay</th><th class="n">Mínimo</th></tr></thead><tbody>
+      ${bajos.map(f=>`<tr><td>${esc(nombreDepto(f[1]))}${f[2]!==f[1]&&f[2]!==nombreDepto(f[1])?' · '+esc(f[2]):''}</td><td>${esc(f[4])} <span class="idtag">${esc(f[5])}</span></td><td class="n" style="color:var(--bad)">${fmt(f[7])}</td><td class="n">${fmt(f[6])}</td></tr>`).join('')}
+      </tbody></table></div>`:''}`;
+  }catch(e){ document.getElementById('rBody').innerHTML='<div class="msg err">No se pudo cargar.</div>'; }
 }
 
-// ————— Administración de catálogo (Superfull / Full / Líder Compras) —————
-function renderAdminBlock(){
-  const el=document.getElementById('adminBody');
-  if(!administraCatalogo()){ el.innerHTML=''; return; }
-  el.innerHTML=`<div class="section-eyebrow">Administrar catálogo de inventario</div>
-    <div class="admin-form">
-      <div class="admin-grid">
-        <div class="fld"><label>Departamento</label><select id="aDepto">
-          ${DEPTOS_INVENTARIO.map(d=>`<option value="${d.departamento}">${d.departamento==='Compras'?'Almacén general':d.departamento}</option>`).join('')}
-        </select></div>
-        <div class="fld"><label>Área</label><input id="aArea" placeholder="Igual al depto si se deja vacío"></div>
-        <div class="fld"><label>Categoría</label><input id="aCategoria" placeholder="Ej. BLANCOS"></div>
-        <div class="fld"><label>Artículo</label><input id="aArticulo"></div>
-        <div class="fld"><label>Unidad</label><input id="aUnidad" value="PZA"></div>
-        <div class="fld"><label>Stock mínimo</label><input id="aStockMinimo" type="number" min="0" value="0"></div>
+// ═════════════ 3) CATÁLOGO (Superfull / Full / Líder Compras) ═════════════
+let CAT=null, CAT_DEPTO='', CAT_BUSCA='', CAT_INACT=false, CAT_EDIT={};
+function renderCatalogoShell(){
+  if(!CAT_DEPTO) CAT_DEPTO=DEPTOS_INVENTARIO[0].departamento;
+  const v=document.getElementById('vCatalogo');
+  v.innerHTML=`<h2 class="sec">Catálogo de artículos</h2>
+    <p class="sub">Lo que cada departamento cuenta cada mes. Dar de baja = deja de aparecer en la captura (el historial se conserva).</p>
+    <details class="nuevo" id="nuevoBox"><summary style="cursor:pointer;font-weight:600;color:var(--ok)">+ Agregar artículo nuevo</summary>
+      <div style="margin-top:14px" class="grid3">
+        <div class="fld"><label>Departamento</label><select id="nDepto" onchange="llenarAreasNuevo()">${DEPTOS_INVENTARIO.map(d=>`<option value="${esc(d.departamento)}">${esc(nombreDepto(d.departamento))}</option>`).join('')}</select></div>
+        <div class="fld"><label>Área</label><select id="nArea"></select></div>
+        <div class="fld"><label>Categoría</label><input id="nCat" list="dlCats" placeholder="Ej. BLANCOS"></div>
+        <div class="fld" style="grid-column:span 1"><label>Artículo</label><input id="nArt" placeholder="Nombre claro, ej. Toalla de mano"></div>
+        <div class="fld"><label>Unidad</label><input id="nUni" value="PZA" list="dlUni"></div>
+        <div class="fld"><label>Stock mínimo</label><input id="nMin" type="number" min="0" step="any" value="0"></div>
       </div>
-      <button class="cap-btn" onclick="crearArticulo()">Agregar artículo</button>
-      <div id="adminMsg"></div>
-      <div class="note">Para dar de baja o editar un artículo ya existente, por ahora pide apoyo — la edición en pantalla se agrega en una siguiente vuelta si hace falta.</div>
-    </div>`;
+      <button class="btn" onclick="crearArticulo()">Agregar</button> <span id="nMsg"></span>
+    </details>
+    <div class="filtros">
+      <select id="cDepto" onchange="CAT_DEPTO=this.value;renderCatalogo()" style="font-family:var(--mono);padding:9px 12px;border:1px solid var(--line);background:#fff">${DEPTOS_INVENTARIO.map(d=>`<option value="${esc(d.departamento)}" ${d.departamento===CAT_DEPTO?'selected':''}>${esc(nombreDepto(d.departamento))}</option>`).join('')}</select>
+      <input type="search" placeholder="Buscar…" value="${esc(CAT_BUSCA)}" oninput="CAT_BUSCA=this.value;renderCatalogo()">
+      <label style="font-size:12px;color:var(--cactus);display:flex;gap:6px;align-items:center"><input type="checkbox" ${CAT_INACT?'checked':''} onchange="CAT_INACT=this.checked;renderCatalogo()"> Mostrar dados de baja</label>
+    </div>
+    <div id="catMsg"></div>
+    <div id="catBody"><div class="loading"><div class="spinner"></div>Cargando catálogo…</div></div>
+    <datalist id="dlCats"></datalist><datalist id="dlUni">${['PZA','KG','LT','CAJA','PAQUETE','BOLSA','BOTELLA','FRASCO','JGO','PACK','BTOS','RECIP'].map(u=>`<option value="${u}">`).join('')}</datalist>`;
+  llenarAreasNuevo();
+  cargarCatalogo();
+}
+function llenarAreasNuevo(){
+  const d=document.getElementById('nDepto').value, info=DEPTOS_INVENTARIO.find(x=>x.departamento===d);
+  document.getElementById('nArea').innerHTML=info.areas.map(a=>`<option>${esc(a)}</option>`).join('');
+}
+async function cargarCatalogo(){
+  try{
+    const j=await apiGet(Object.assign({accion:'inventario_catalogo_list_todo'},auth()));
+    if(!j.ok){ document.getElementById('catBody').innerHTML=`<div class="msg err">${esc(j.error)}</div>`; return; }
+    CAT=j.filas; CAT_EDIT={};
+    renderCatalogo();
+  }catch(e){ document.getElementById('catBody').innerHTML='<div class="msg err">No se pudo cargar.</div>'; }
+}
+function renderCatalogo(){
+  const el=document.getElementById('catBody'); if(!el||!CAT) return;
+  const q=CAT_BUSCA.trim().toLowerCase();
+  const info=DEPTOS_INVENTARIO.find(x=>x.departamento===CAT_DEPTO);
+  const filas=CAT.filter(f=>f[1]===CAT_DEPTO && (CAT_INACT||f[7]!=='NO') && (!q||String(f[4]).toLowerCase().indexOf(q)>-1||String(f[3]).toLowerCase().indexOf(q)>-1));
+  document.getElementById('dlCats').innerHTML=[...new Set(CAT.filter(f=>f[1]===CAT_DEPTO).map(f=>f[3]))].sort().map(c=>`<option value="${esc(c)}">`).join('');
+  const activos=CAT.filter(f=>f[1]===CAT_DEPTO && f[7]!=='NO').length;
+  if(!filas.length){ el.innerHTML='<div class="empty">Sin artículos con este filtro.</div>'; return; }
+  el.innerHTML=`<p class="sub">${activos} artículo(s) activos en ${esc(nombreDepto(CAT_DEPTO))}. Edita directo y presiona Guardar en el renglón.</p>
+   <div class="catwrap"><div class="catrow head"><span>Categoría${info.areas.length>1?' / Área':''}</span><span>Artículo</span><span>Unidad</span><span>Mínimo</span><span>Activo</span><span></span></div>
+   ${filas.map(f=>{const [id,,area,cat,art,uni,min,act]=f; return `<div class="catrow ${act==='NO'?'off':''}" data-id="${esc(id)}">
+     <div>${info.areas.length>1?`<select data-k="area" onchange="marcaCat(this)">${info.areas.map(a=>`<option ${a===area?'selected':''}>${esc(a)}</option>`).join('')}</select>`:''}<input data-k="categoria" value="${esc(cat)}" list="dlCats" oninput="marcaCat(this)" style="margin-top:${info.areas.length>1?4:0}px"></div>
+     <div><input data-k="articulo" value="${esc(art)}" oninput="marcaCat(this)"><span class="idtag">${esc(id)}</span></div>
+     <input data-k="unidad" value="${esc(uni)}" list="dlUni" oninput="marcaCat(this)">
+     <input data-k="stockMinimo" type="number" min="0" step="any" value="${esc(min)}" oninput="marcaCat(this)">
+     <select data-k="activo" onchange="marcaCat(this)"><option value="SI" ${act!=='NO'?'selected':''}>Sí</option><option value="NO" ${act==='NO'?'selected':''}>Baja</option></select>
+     <button class="btn sm" onclick="guardarCat('${esc(id)}',this)" disabled>Guardar</button></div>`;}).join('')}</div>`;
+}
+function marcaCat(el){ const row=el.closest('.catrow'); row.classList.add('dirty'); row.querySelector('button').disabled=false; }
+async function guardarCat(id,btn){
+  const row=btn.closest('.catrow'), p={accion:'inventario_catalogo_actualizar',articuloId:id};
+  row.querySelectorAll('[data-k]').forEach(i=>p[i.dataset.k]=i.value.trim());
+  if(!p.articulo){ alert('El artículo necesita nombre.'); return; }
+  btn.disabled=true; btn.textContent='…';
+  try{
+    const j=await apiPost(Object.assign(p,auth()));
+    if(!j.ok){ document.getElementById('catMsg').innerHTML=`<div class="msg err">${esc(j.error)}</div>`; btn.disabled=false; btn.textContent='Guardar'; return; }
+    const f=CAT.find(x=>x[0]===id); if(f){ if(p.area!=null)f[2]=p.area; f[3]=p.categoria; f[4]=p.articulo; f[5]=p.unidad; f[6]=Number(p.stockMinimo)||0; f[7]=p.activo; }
+    row.classList.remove('dirty'); row.classList.toggle('off',p.activo==='NO'); btn.textContent='✓';
+    DATA=null; // la captura se recarga con el catálogo nuevo
+    setTimeout(()=>{btn.textContent='Guardar';},1500);
+  }catch(e){ btn.disabled=false; btn.textContent='Guardar'; document.getElementById('catMsg').innerHTML='<div class="msg err">No se pudo guardar.</div>'; }
 }
 async function crearArticulo(){
-  const departamento=document.getElementById('aDepto').value;
-  const area=document.getElementById('aArea').value.trim();
-  const categoria=document.getElementById('aCategoria').value.trim();
-  const articulo=document.getElementById('aArticulo').value.trim();
-  const unidad=document.getElementById('aUnidad').value.trim()||'PZA';
-  const stockMinimo=document.getElementById('aStockMinimo').value;
-  const msg=document.getElementById('adminMsg');
-  if(!articulo){ msg.innerHTML='<div class="errbox">Falta el nombre del artículo.</div>'; return; }
-  msg.innerHTML='<div class="okmsg">Guardando…</div>';
+  const p={accion:'inventario_catalogo_crear',departamento:document.getElementById('nDepto').value,area:document.getElementById('nArea').value,
+    categoria:document.getElementById('nCat').value.trim().toUpperCase(),articulo:document.getElementById('nArt').value.trim(),
+    unidad:document.getElementById('nUni').value.trim().toUpperCase()||'PZA',stockMinimo:document.getElementById('nMin').value,clientToken:tokenNuevo()};
+  const m=document.getElementById('nMsg');
+  if(!p.articulo){ m.innerHTML='<span style="color:var(--bad)">Escribe el nombre del artículo.</span>'; return; }
+  if(!p.categoria){ m.innerHTML='<span style="color:var(--bad)">Escribe la categoría.</span>'; return; }
+  if(CAT && CAT.some(f=>f[1]===p.departamento && String(f[4]).trim().toLowerCase()===p.articulo.toLowerCase())){ m.innerHTML='<span style="color:var(--bad)">Ya existe ese artículo en el departamento.</span>'; return; }
+  m.textContent='Guardando…';
   try{
-    const j=await apiPost({accion:'inventario_catalogo_crear',id:SESSION.id,pin:SESSION.pin,departamento,area,categoria,articulo,unidad,stockMinimo,clientToken:tokenNuevo()});
-    if(!j.ok){ msg.innerHTML=`<div class="errbox">${j.error}</div>`; return; }
-    msg.innerHTML=`<div class="okmsg">Artículo ${j.id} agregado.</div>`;
-    document.getElementById('aArticulo').value='';
-    cargarMes();
-  }catch(e){ msg.innerHTML='<div class="errbox">No se pudo guardar.</div>'; }
+    const j=await apiPost(Object.assign(p,auth()));
+    if(!j.ok){ m.innerHTML=`<span style="color:var(--bad)">${esc(j.error)}</span>`; return; }
+    m.innerHTML=`<span style="color:var(--ok)">✓ ${esc(j.id)} agregado</span>`;
+    document.getElementById('nArt').value='';
+    CAT_DEPTO=p.departamento; DATA=null;
+    const sel=document.getElementById('cDepto'); if(sel) sel.value=CAT_DEPTO;
+    cargarCatalogo();
+  }catch(e){ m.innerHTML='<span style="color:var(--bad)">No se pudo guardar.</span>'; }
 }
 </script>
 </body>
