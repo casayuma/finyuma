@@ -322,7 +322,14 @@ exports.getIncidenciasPeriodo = onCall(async (request) => {
     }, { merge: true });
   }
 
-  rows.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  // Agrupado por departamento (mismo orden que el archivo de nómina:
+  // Administración, Restaurante, Cocina, Mantenimiento, Ama de Llaves,
+  // Recepción) y alfabético dentro de cada uno — no solo alfabético a secas.
+  rows.sort((a, b) => {
+    const da = INC_SLUGS.indexOf(a.slug), db = INC_SLUGS.indexOf(b.slug);
+    if (da !== db) return da - db;
+    return a.nombre.localeCompare(b.nombre, "es");
+  });
   return { ok: true, periodoId: pid, fechaInicio, fechaFin, diasPeriodo, cerrado, rows };
 });
 
