@@ -1,746 +1,274 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Casa Yuma — Weekly Report</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<title>Casa Yuma · Finanzas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,900&family=Spline+Sans+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --pac:#1B7A7A;--pac-lt:#d4eaeb;--pac-dk:#0f4f4f;--sand:#e8c96a;--sand-lt:#faf5e4;--sand-dk:#b89828;
-  --cact:#5A6B3A;--cact-lt:#e8eed8;--wool:#F0EBD8;--wool-dk:#ddd4bc;--car:#922B6B;--car-lt:#f5e0ee;
-  --ink:#1a1816;--ink2:#3a3632;--muted:#8a8070;--canvas:#F5F0E4;--white:#FDFAF3;
-  --pos:#5A6B3A;--pos-lt:#e8eed8;--neg:#9a2020;--neg-lt:#fdecea;
-  --serif:'Cormorant Garamond',Georgia,serif;--sans:'Jost',system-ui,sans-serif;
-  --r:4px;--r-lg:10px;--sh:0 1px 8px rgba(26,24,22,.07);
+  --blue:#2C6E73; --gold:#E1D082; --wool:#EAE3CD; --cactus:#72785E; --purple:#88285C;
+  --ink:#20302f; --paper:#F5F1E6; --line:#d8cfb8;
+  --ok:#3f7d4e; --warn:#b5892a; --bad:#a8324a;
+  --mono:'Spline Sans Mono',ui-monospace,monospace; --disp:'Fraunces',Georgia,serif;
 }
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{font-family:var(--sans);background:var(--canvas);color:var(--ink);min-height:100svh}
-.full{position:fixed;inset:0;background:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1000;transition:opacity .4s;padding:16px;text-align:center}
-.full.out{opacity:0;pointer-events:none}
-.brand{font-family:var(--serif);font-size:clamp(1.8rem,5vw,2.6rem);font-weight:300;color:var(--wool);letter-spacing:.22em;text-transform:uppercase;margin-bottom:6px}
-.brand span,.logo span{color:var(--sand)}
-.bsub{font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:#777;margin-bottom:32px}
-.lf{display:flex;flex-direction:column;gap:10px;width:min(300px,90vw)}
-.lf select,.lf input{background:#16130f;border:1px solid #363230;border-radius:var(--r);color:var(--wool);font:inherit;font-size:.9rem;padding:12px 14px;outline:none}
-.lf input:focus{border-color:var(--sand)}
-.lf button{background:var(--sand-dk);border:none;border-radius:var(--r);color:var(--ink);font:inherit;font-size:.7rem;font-weight:500;letter-spacing:.14em;text-transform:uppercase;padding:12px;cursor:pointer}
-.msg{font-size:.72rem;color:#c98;margin-top:16px;min-height:18px;max-width:340px;line-height:1.5}
-.lbar{width:160px;height:1px;background:#2a2622;position:relative;overflow:hidden}
-.lbar::after{content:'';position:absolute;top:0;left:-35%;width:35%;height:100%;background:var(--sand);animation:sweep 1.6s ease-in-out infinite}
-@keyframes sweep{to{left:100%}}
-.hdr{background:var(--ink);height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,4vw,40px);position:sticky;top:0;z-index:200;gap:10px}
-.logo{font-family:var(--serif);font-size:clamp(1.1rem,2.5vw,1.5rem);color:var(--wool);letter-spacing:.18em;text-transform:uppercase}
-.who{font-size:.62rem;color:var(--muted);letter-spacing:.06em;display:flex;align-items:center;gap:10px}
-.who button{background:none;border:1px solid #363230;color:var(--muted);border-radius:20px;padding:3px 10px;font:inherit;cursor:pointer}
-.hero{background:var(--ink);padding:clamp(20px,4vw,40px) clamp(16px,4vw,40px);border-bottom:1px solid #2a2622;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px}
-.h-eye{font-size:.58rem;letter-spacing:.2em;text-transform:uppercase;color:var(--sand-dk);margin-bottom:8px}
-.h-title{font-family:var(--serif);font-size:clamp(1.6rem,5vw,2.8rem);font-weight:300;color:var(--sand);line-height:1.05}
-.h-sub{font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:8px}
-.hbtns{display:flex;gap:8px;flex-wrap:wrap}
-.btn{background:none;border:1px solid #363230;border-radius:var(--r);color:var(--muted);font-family:var(--sans);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;padding:9px 14px;cursor:pointer;transition:all .2s;white-space:nowrap}
-.btn:hover{border-color:var(--sand);color:var(--sand)}
-.btn.lt{border-color:var(--wool-dk);color:var(--ink2);background:var(--white)}
-.btn.lt:hover{border-color:var(--pac);color:var(--pac)}
-.btn.pri{background:var(--pac);border-color:var(--pac);color:#fff}
-.tnav-wrap{background:var(--wool-dk);border-bottom:1px solid #cdc4ac;overflow-x:auto;scrollbar-width:none}
-.tnav{display:flex;padding:0 clamp(12px,3vw,32px);min-width:max-content}
-.tbtn{background:none;border:none;border-bottom:2px solid transparent;padding:14px clamp(12px,2vw,20px);font-family:var(--sans);font-size:clamp(.62rem,1.4vw,.72rem);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);cursor:pointer;white-space:nowrap}
-.tbtn.on{color:var(--pac-dk);border-bottom-color:var(--pac);font-weight:500}
-.panel{display:none}.panel.on{display:block}
-.page{max-width:1280px;margin:0 auto;padding:clamp(20px,4vw,40px) clamp(16px,4vw,40px) 60px}
-.warn{background:#fdf3e1;border-left:3px solid var(--sand-dk);border-radius:var(--r);padding:12px 16px;margin:0 auto;font-size:.76rem;line-height:1.6;color:var(--ink2);max-width:1280px}
-.wrapw{padding:16px clamp(16px,4vw,40px) 0}
-.sec{margin-top:clamp(26px,5vw,40px)}.sec:first-child{margin-top:0}
-.sh{display:flex;align-items:center;gap:14px;margin-bottom:14px}
-.st{font-family:var(--serif);font-size:clamp(.95rem,2.2vw,1.25rem);color:var(--ink);letter-spacing:.04em}
-.sr{flex:1;height:1px;background:var(--wool-dk)}
-.ss{font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-.krow{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
-.kpi{background:var(--white);border-radius:var(--r-lg);padding:16px 18px 14px;box-shadow:var(--sh);border:1px solid var(--wool-dk);position:relative;overflow:hidden}
-.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
-.kpi.pc::before{background:var(--pac)}.kpi.sd::before{background:var(--sand-dk)}.kpi.ca::before{background:var(--cact)}.kpi.cr::before{background:var(--car)}.kpi.bk::before{background:var(--ink2)}
-.kpi.dark{background:var(--ink);border:none}.kpi.dark .kv{color:var(--sand)}
-.kl{font-size:.56rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
-.kv{font-family:var(--serif);font-size:clamp(1.3rem,3vw,1.9rem);color:var(--ink);line-height:1}
-.km{font-size:.62rem;color:var(--muted);margin-top:6px}
-.kd{display:inline-block;font-size:.58rem;font-weight:500;padding:2px 8px;border-radius:20px;margin-top:6px}
-.kd.pos{background:var(--pos-lt);color:var(--pos)}.kd.neg{background:var(--neg-lt);color:var(--neg)}.kd.neu{background:var(--wool-dk);color:var(--muted)}
-.tcard{background:var(--white);border-radius:var(--r-lg);box-shadow:var(--sh);border:1px solid var(--wool-dk);overflow-x:auto}
-.dt{width:100%;border-collapse:collapse;font-size:clamp(.68rem,1.5vw,.8rem)}
-.dt th{background:var(--ink);color:var(--wool-dk);font-size:.56rem;letter-spacing:.14em;text-transform:uppercase;font-weight:400;padding:12px 14px;text-align:left;white-space:nowrap}
-.dt td{padding:10px 14px;color:var(--ink2);font-weight:300;border-bottom:1px solid var(--wool-dk)}
-.dt tbody tr:nth-child(even) td{background:var(--sand-lt)}
-.dt tfoot td{background:var(--ink);color:var(--wool-dk);font-size:.64rem;font-weight:500;border:none}
-.r{text-align:right!important}.c{text-align:center!important}.b{font-weight:500!important;color:var(--ink)!important}.sm{font-size:.68rem;color:var(--muted)!important}
-.pv{color:var(--pos)!important;font-weight:500}.nv{color:var(--neg)!important;font-weight:500}
-.empty{text-align:center;color:var(--muted);padding:22px;font-size:.8rem}
-.bcard{background:var(--white);border-radius:var(--r-lg);box-shadow:var(--sh);border:1px solid var(--wool-dk);padding:14px 20px}
-.bitem{display:grid;grid-template-columns:150px 1fr 90px 60px;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--wool-dk);font-size:.74rem}
-.bitem:last-child{border-bottom:none}
-.btrack{height:5px;background:var(--wool-dk);border-radius:3px;overflow:hidden}.bfill{height:100%;border-radius:3px}
-.brev{text-align:right;font-weight:500}.bcnt{text-align:right;color:var(--muted);font-size:.62rem}
-@media(max-width:520px){.bitem{grid-template-columns:95px 1fr 75px}.bcnt{display:none}}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:760px){.two{grid-template-columns:1fr}}
-.ogrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}@media(max-width:640px){.ogrid{grid-template-columns:1fr}}
-.oscore{font-family:var(--serif);font-size:clamp(2rem,5vw,2.8rem);font-weight:300;line-height:1}
-.fsel{background:var(--white);border:1px solid var(--wool-dk);border-radius:var(--r);font:inherit;font-size:.72rem;padding:6px 10px}
-.flt{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;align-items:flex-end}
-.flt label{font-size:.55rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:4px}
-.com{background:var(--white);border:1px solid var(--wool-dk);border-radius:var(--r-lg);padding:14px 18px;box-shadow:var(--sh);margin-bottom:10px}
-.com-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
-.com-g{font-family:var(--serif);font-size:.95rem}.com-m{font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.tag{font-size:.58rem;letter-spacing:.08em;border-radius:3px;padding:3px 8px;background:var(--wool);color:var(--ink2);margin-left:4px}
-.tag.Positivo{background:var(--pac-lt);color:var(--pac-dk)}.tag.Negativo{background:#fce8e8;color:#c0392b}.tag.Neutro{background:var(--sand-lt);color:var(--sand-dk)}
-.com-t{font-size:.82rem;line-height:1.55;font-style:italic}
-.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:10px}
-.pcard{background:var(--white);border-radius:var(--r-lg);padding:14px 16px;box-shadow:var(--sh);border:1px solid var(--wool-dk);border-left:3px solid var(--pac);display:flex;justify-content:space-between;gap:10px}
-.prob{font-size:.68rem;font-weight:600;padding:3px 10px;border-radius:20px;align-self:center;white-space:nowrap}
-.ph{background:var(--cact-lt);color:var(--cact)}.pm{background:var(--sand-lt);color:var(--sand-dk)}.pl{background:var(--wool-dk);color:var(--muted)}
-.mrow{display:flex;gap:12px;padding:11px 18px;border-bottom:1px solid var(--wool-dk);font-size:.76rem;align-items:center}
-.mrow:last-child{border-bottom:none}.mdot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
-.upd{font-size:.58rem;color:var(--muted);margin-top:8px}
-.edit{display:none}.can-edit .edit{display:inline-block}
-#modal{position:fixed;inset:0;background:rgba(26,24,22,.55);display:none;align-items:center;justify-content:center;z-index:900;padding:16px}
-#modal.on{display:flex}
-.mbox{background:var(--white);border-radius:var(--r-lg);width:min(820px,100%);max-height:90svh;overflow:auto;padding:22px}
-.mbox h3{font-family:var(--serif);font-weight:400;font-size:1.3rem;margin-bottom:14px}
-.mbox input[type=text],.mbox input[type=number]{width:100%;border:1px solid var(--wool-dk);border-radius:var(--r);padding:7px 8px;font:inherit;font-size:.78rem;background:#fff}
-.mbox td{padding:4px}.mbox th{font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:left;padding:4px}
-.mact{display:flex;gap:8px;justify-content:space-between;margin-top:16px;flex-wrap:wrap}
-.x{background:none;border:none;color:var(--neg);cursor:pointer;font-size:1rem}
-.footer{text-align:center;padding:30px 0 24px;font-size:.56rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--mono);background:var(--paper);color:var(--ink);line-height:1.5;font-size:15px}
+h1,h2,h3{font-family:var(--disp);font-weight:600;line-height:1.1}
+a{color:var(--blue)} button{font-family:var(--mono);cursor:pointer}
+#gate{position:fixed;inset:0;background:var(--blue);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
+.gate-card{background:var(--paper);border-radius:2px;max-width:400px;width:100%;padding:40px 32px;box-shadow:0 30px 80px rgba(0,0,0,.3);text-align:center}
+.gate-eyebrow{font-size:11px;letter-spacing:.35em;text-transform:uppercase;color:var(--cactus);margin-bottom:12px}
+.gate-card h1{font-size:32px;color:var(--blue);margin-bottom:4px;font-weight:900}
+.gate-sub{font-size:12.5px;color:var(--cactus);margin-bottom:26px}
+.fld{text-align:left;margin-bottom:16px}
+.fld label{display:block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--cactus);margin-bottom:6px}
+.fld select,.fld input{width:100%;font-family:var(--mono);font-size:16px;padding:11px 12px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:2px;outline:none}
+.fld select:focus,.fld input:focus{border-color:var(--blue)}
+.fld input.pin{letter-spacing:.4em;text-align:center;font-size:22px}
+.gate-btn{margin-top:8px;width:100%;background:var(--blue);color:var(--paper);border:none;padding:14px;font-size:13px;letter-spacing:.15em;text-transform:uppercase;border-radius:2px;transition:background .2s}
+.gate-btn:hover{background:#255a5e}
+.gate-btn.ghost{background:transparent;color:var(--blue);border:1px solid var(--line);margin-top:10px}
+.gate-err{color:var(--bad);font-size:12.5px;margin-top:14px;min-height:18px}
+.gate-info{color:var(--cactus);font-size:12px;margin-top:12px;min-height:16px}
+.hidden{display:none!important}
+#app{display:none;min-height:100vh}
+header.top{background:var(--blue);color:var(--paper);padding:14px 22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.top h1{font-size:20px;font-weight:900}
+.top .who{font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.9;display:flex;align-items:center;gap:14px}
+.top .who button{background:transparent;border:1px solid rgba(255,255,255,.4);color:var(--paper);padding:5px 12px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;border-radius:2px}
+main{max-width:1080px;margin:0 auto;padding:40px 20px 80px}
+.hero{margin-bottom:30px}
+.hero .eyebrow{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--cactus);margin-bottom:8px}
+.hero h2{font-size:26px;color:var(--ink)}
+.hero p{color:var(--cactus);font-size:13px;margin-top:6px;max-width:520px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:3px;padding:24px;display:flex;flex-direction:column;gap:10px;position:relative;overflow:hidden}
+.card .tag{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--cactus)}
+.card h3{font-size:19px;color:var(--blue)}
+.card p{font-size:12.5px;color:var(--cactus);line-height:1.55;flex-grow:1}
+.card .go{align-self:flex-start;background:var(--blue);color:var(--paper);border:none;padding:10px 18px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;border-radius:2px;text-decoration:none;display:inline-block}
+.card .go:hover{background:#255a5e}
+.card.locked{background:var(--wool);opacity:.75}
+.card.locked h3{color:var(--cactus)}
+.card.locked .go{background:var(--line);color:var(--cactus);pointer-events:none}
+.card .lockbadge{position:absolute;top:16px;right:16px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--bad);background:#f2d6dc;padding:3px 9px;border-radius:20px}
+.card.soon{border-style:dashed;background:transparent;align-items:flex-start;justify-content:center;min-height:150px}
+.card.soon h3{color:var(--line);font-style:italic}
+.card.soon p{color:#b9b096}
+.stripe{height:4px;background:var(--gold);position:absolute;top:0;left:0;right:0}
+.stripe.pagos{background:var(--purple)}
+.stripe.req{background:var(--cactus)}
+.stripe.aud{background:var(--blue)}
+.stripe.inc{background:#C97B4A}
+.stripe.bit{background:#8B6BAE}
+.stripe.cal{background:#4E7C8C}
+.stripe.inv{background:var(--ok)}
+.card.pending{background:var(--wool);opacity:.9}
+.card.pending h3{color:var(--cactus)}
+.card.pending .go{background:var(--line);color:var(--cactus);pointer-events:none}
+.pendbadge{position:absolute;top:16px;right:16px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--cactus);background:#fff;border:1px solid var(--line);padding:3px 9px;border-radius:20px}
+.foot-note{margin-top:38px;font-size:11.5px;color:var(--cactus);font-style:italic;max-width:560px}
+@media(max-width:560px){main{padding:28px 14px 60px}.hero h2{font-size:22px}}
 </style>
 </head>
 <body>
 
-<div id="login" class="full">
-  <div class="brand">Casa <span>Yuma</span></div>
-  <div class="bsub">Weekly Report · Confidential</div>
-  <form class="lf" onsubmit="doLogin(event)">
-    <select id="luser" required><option value="">Loading names…</option></select>
-    <input id="lcode" inputmode="numeric" maxlength="6" placeholder="6-digit code from your email" autocomplete="one-time-code" style="display:none">
-    <button id="lbtn">Send me a code</button>
-  </form>
-  <div class="msg" id="lmsg"></div>
-</div>
-
-<div id="loading" class="full out">
-  <div class="brand">Casa <span>Yuma</span></div>
-  <div class="bsub">Puerto Escondido · Oaxaca · MX</div>
-  <div class="lbar"></div>
-  <div class="msg" id="ltime" style="color:#777"></div>
-</div>
-
-<header class="hdr">
-  <div class="logo">CASA <span>YUMA</span></div>
-  <div class="who"><span id="uname"></span><button onclick="signOut()">Sign out</button></div>
-</header>
-
-<div class="hero">
-  <div>
-    <div class="h-eye">Weekly Report</div>
-    <div class="h-title" id="hwk">—</div>
-    <div class="h-sub" id="hsub"></div>
-  </div>
-  <div class="hbtns">
-    <button class="btn" onclick="shiftWeek(-7)">‹ Prev week</button>
-    <button class="btn" onclick="shiftWeek(7)" id="nextBtn">Next week ›</button>
-    <button class="btn" onclick="load(true)">↻ Refresh</button>
+<div id="gate">
+  <div class="gate-card">
+    <div class="gate-eyebrow">Puerto Escondido · Oaxaca</div>
+    <h1>Casa Yuma</h1>
+    <div class="gate-sub">Portal de Finanzas</div>
+    <div id="step1">
+      <div class="fld"><label>Colaborador</label><select id="userSel"></select></div>
+      <div class="fld"><label>Número de colaborador</label><input id="userId" type="text" placeholder="CY000" autocomplete="off"></div>
+      <button class="gate-btn" onclick="identificar()">Continuar</button>
+    </div>
+    <div id="step2" class="hidden">
+      <div class="fld"><label id="pinLabel">Tu PIN</label><input id="pinInput" class="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" autocomplete="off"></div>
+      <div id="pinInput2wrap" class="fld hidden"><label>Confirma tu PIN</label><input id="pinInput2" class="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" autocomplete="off"></div>
+      <button class="gate-btn" id="pinBtn" onclick="pinSubmit()">Entrar</button>
+      <button class="gate-btn ghost" onclick="volverStep1()">← Cambiar colaborador</button>
+    </div>
+    <div class="gate-err" id="gateErr"></div>
+    <div class="gate-info" id="gateInfo"></div>
   </div>
 </div>
 
-<div class="tnav-wrap"><nav class="tnav">
-  <button class="tbtn on" data-t="all">Overall</button>
-  <button class="tbtn" data-t="occ">Occupancy</button>
-  <button class="tbtn" data-t="well">Wellness &amp; Activities</button>
-  <button class="tbtn" data-t="fb">F&amp;B</button>
-  <button class="tbtn" data-t="ctl">Control</button>
-  <button class="tbtn" data-t="perf">vs Last Year &amp; Budget</button>
-  <button class="tbtn" data-t="ota">Reviews</button>
-  <button class="tbtn" data-t="pipe">Pipeline &amp; VIPs</button>
-  <button class="tbtn" data-t="ops">Operations</button>
-</nav></div>
-
-<div class="wrapw" id="warnwrap" style="display:none"><div class="warn" id="warn"></div></div>
-
-<main id="app">
-<!-- OVERALL -->
-<div class="panel on" id="t-all"><div class="page">
-  <div class="sec"><div class="sh"><div class="st">Week at a Glance</div><div class="sr"></div><div class="ss">All departments · net of taxes</div></div>
-    <div class="krow">
-      <div class="kpi pc"><div class="kl">Avg Occupancy</div><div class="kv" id="o-occ"></div></div>
-      <div class="kpi pc"><div class="kl">ADR</div><div class="kv" id="o-adr"></div></div>
-      <div class="kpi pc"><div class="kl">RevPAR</div><div class="kv" id="o-revpar"></div></div>
-      <div class="kpi dark"><div class="kl">Total Hotel Revenue</div><div class="kv" id="o-tot"></div><div class="kd neu" id="o-totd"></div></div>
-      <div class="kpi sd"><div class="kl">Wellness Profit</div><div class="kv" id="o-wp"></div><div class="km" id="o-wpm"></div></div>
-    </div></div>
-  <div class="sec"><div class="sh"><div class="st">Combined Revenue &amp; Profit by Department</div><div class="sr"></div></div>
-    <div class="tcard"><table class="dt"><thead><tr><th>Department</th><th class="r">Revenue</th><th class="r">% of total</th><th class="c">vs prev week</th><th class="r">Profit</th></tr></thead>
-    <tbody id="mix-b"></tbody></table></div>
-    <div class="upd" id="mix-n"></div></div>
-</div></div>
-
-<!-- OCCUPANCY -->
-<div class="panel" id="t-occ"><div class="page">
-  <div class="sec"><div class="sh"><div class="st">This Week</div><div class="sr"></div></div>
-    <div class="krow">
-      <div class="kpi pc"><div class="kl">Avg Occupancy</div><div class="kv" id="k-occ"></div></div>
-      <div class="kpi pc"><div class="kl">ADR</div><div class="kv" id="k-adr"></div></div>
-      <div class="kpi pc"><div class="kl">RevPAR</div><div class="kv" id="k-revpar"></div></div>
-      <div class="kpi pc"><div class="kl">Room Revenue</div><div class="kv" id="k-room"></div><div class="km">Net of taxes</div></div>
-    </div></div>
-  <div class="sec"><div class="sh"><div class="st">Daily Breakdown</div><div class="sr"></div></div>
-    <div class="tcard"><table class="dt"><thead><tr><th>Date</th><th class="r">Occ %</th><th class="r">ADR</th><th class="r">RevPAR</th><th class="r">Room Rev</th></tr></thead>
-    <tbody id="occ-b"></tbody><tfoot id="occ-f"></tfoot></table></div></div>
-  <div class="sec"><div class="sh"><div class="st">Next Week · Forecast</div><div class="sr"></div><div class="ss" id="fc-lbl">On the books · Cloudbeds</div></div>
-    <div class="tcard"><table class="dt"><thead><tr><th>Date</th><th class="r">Rooms</th><th class="r">Occ %</th><th class="r">ADR</th><th class="r">Room Rev</th></tr></thead>
-    <tbody id="fc-b"></tbody><tfoot id="fc-f"></tfoot></table></div></div>
-</div></div>
-
-<!-- WELLNESS -->
-<div class="panel" id="t-well"><div class="page">
-  <div class="sec"><div class="sh"><div class="st">This Week</div><div class="sr"></div><div class="ss">Net of taxes · Cloudbeds</div></div>
-    <div class="krow">
-      <div class="kpi sd"><div class="kl">Revenue</div><div class="kv" id="w-rev"></div></div>
-      <div class="kpi sd"><div class="kl">Services Sold</div><div class="kv" id="w-cnt"></div></div>
-      <div class="kpi sd"><div class="kl">Real Profit</div><div class="kv" id="w-pro"></div><div class="km">Agenda · complete rows</div></div>
-      <div class="kpi sd"><div class="kl">Avg Margin</div><div class="kv" id="w-mar"></div></div>
-      <div class="kpi sd"><div class="kl">Day Pass</div><div class="kv" id="w-dp"></div><div class="km" id="w-dpn"></div></div>
+<div id="app">
+  <header class="top">
+    <h1>Casa Yuma · Finanzas</h1>
+    <div class="who"><span id="whoLabel"></span><button onclick="logout()">Salir</button></div>
+  </header>
+  <main>
+    <div class="hero">
+      <div class="eyebrow">Portal central</div>
+      <h2>¿A dónde vamos?</h2>
+      <p>Un solo acceso para los sistemas financieros de Casa Yuma. Cada módulo abre en su propia pestaña.</p>
     </div>
-    <div class="warn" id="w-dq" style="display:none;margin-top:14px"></div></div>
-  <div class="sec two">
-    <div><div class="sh"><div class="st">Revenue by Category</div><div class="sr"></div></div><div class="bcard" id="w-bars"></div></div>
-    <div><div class="sh"><div class="st">Margin by Category</div><div class="sr"></div><div class="ss">Agenda</div></div>
-      <div class="tcard"><table class="dt"><thead><tr><th>Category</th><th class="r">Week</th><th class="r">Margin</th><th class="r" id="w-mgm">Month</th><th class="r">Margin</th></tr></thead><tbody id="w-mg"></tbody></table></div></div>
-  </div>
-  <div class="sec"><div class="sh"><div class="st">Service Detail · This Week</div><div class="sr"></div></div>
-    <div class="tcard"><table class="dt"><thead><tr><th>Category</th><th>Service</th><th class="r">Count</th><th class="r">Revenue</th><th class="r">Avg Price</th></tr></thead>
-    <tbody id="w-b"></tbody><tfoot id="w-f"></tfoot></table></div></div>
-  <div class="sec"><div class="sh"><div class="st" id="w-mtd-t">Month</div><div class="sr"></div><select class="fsel" id="w-msel" onchange="pickMonth(this.value)"></select></div>
-    <div class="krow" style="margin-bottom:14px">
-      <div class="kpi sd"><div class="kl">Revenue</div><div class="kv" id="w-mrev"></div></div>
-      <div class="kpi sd"><div class="kl">Services Sold</div><div class="kv" id="w-mcnt"></div></div>
-      <div class="kpi sd"><div class="kl">Best Seller</div><div class="kv" id="w-best" style="font-size:1.1rem"></div><div class="km" id="w-bestn"></div></div>
-      <div class="kpi sd"><div class="kl">Top Category</div><div class="kv" id="w-topc" style="font-size:1.1rem"></div><div class="km" id="w-topcn"></div></div>
-    </div>
-    <div class="two">
-      <div class="bcard" id="w-mbars"></div>
-      <div class="tcard"><table class="dt"><thead><tr><th>#</th><th>Top Services</th><th class="r">Count</th><th class="r">Revenue</th><th class="r">Share</th></tr></thead><tbody id="w-top"></tbody></table></div>
-    </div></div>
-</div></div>
-
-<!-- F&B -->
-<div class="panel" id="t-fb"><div class="page">
-  <div class="sec"><div class="sh"><div class="st">Restaurant</div><div class="sr"></div><div class="ss">Net of taxes</div></div>
-    <div class="krow">
-      <div class="kpi ca"><div class="kl">Restaurant Revenue</div><div class="kv" id="fb-rest"></div></div>
-      <div class="kpi ca"><div class="kl">Food</div><div class="kv" id="fb-alim"></div><div class="km" id="fb-alimp"></div></div>
-      <div class="kpi ca"><div class="kl">Beverage</div><div class="kv" id="fb-beb"></div><div class="km" id="fb-bebp"></div></div>
-      <div class="kpi ca"><div class="kl">Tickets</div><div class="kv" id="fb-pax"></div></div>
-      <div class="kpi ca"><div class="kl">Avg Ticket</div><div class="kv" id="fb-avg"></div></div>
-    </div></div>
-  <div class="sec"><div class="sh"><div class="st">Other F&amp;B</div><div class="sr"></div></div>
-    <div class="krow">
-      <div class="kpi ca"><div class="kl">Events</div><div class="kv" id="fb-ev"></div></div>
-      <div class="kpi ca"><div class="kl">Minibar</div><div class="kv" id="fb-mb"></div></div>
-      <div class="kpi ca"><div class="kl">Cigars</div><div class="kv" id="fb-cig"></div></div>
-      <div class="kpi dark"><div class="kl">Total F&amp;B</div><div class="kv" id="fb-ab"></div></div>
-    </div></div>
-  <div class="sec two">
-    <div><div class="sh"><div class="st">Top 5 Dishes</div><div class="sr"></div></div><div class="bcard" id="fb-ta"></div></div>
-    <div><div class="sh"><div class="st">Top 5 Drinks</div><div class="sr"></div></div><div class="bcard" id="fb-tb"></div></div>
-  </div>
-  <div class="sec"><div class="sh"><div class="st">OpenTable · Reservations</div><div class="sr"></div>
-      <label class="btn lt edit" style="cursor:pointer">Upload export (.csv)<input type="file" accept=".csv" hidden onchange="uploadOT(this)"></label></div>
-    <div class="krow" style="margin-bottom:14px">
-      <div class="kpi ca"><div class="kl">Reservations</div><div class="kv" id="ot-n"></div></div>
-      <div class="kpi ca"><div class="kl">Covers</div><div class="kv" id="ot-c"></div></div>
-      <div class="kpi ca"><div class="kl">OpenTable Network</div><div class="kv" id="ot-net"></div></div>
-      <div class="kpi ca"><div class="kl">Direct</div><div class="kv" id="ot-dir"></div></div>
-    </div>
-    <div class="tcard"><table class="dt"><thead><tr><th>Date</th><th>Time</th><th>Guest</th><th class="r">Size</th><th>Source</th><th>Tag</th></tr></thead><tbody id="ot-b"></tbody></table></div></div>
-</div></div>
-
-<!-- PERFORMANCE -->
-<div class="panel" id="t-ctl"><div class="page">
-  <div class="sec"><div class="sh"><div class="st">Discounts · Voids · Comps</div><div class="sr"></div><div class="ss">Net of tax · Poster</div></div>
-    <div class="krow" id="ct-k"></div><div class="km" id="ct-n" style="margin-top:8px"></div></div>
-  <div class="sec two">
-    <div><div class="sh"><div class="st">By Waiter</div><div class="sr"></div><div class="ss">tap a row</div></div><div class="tcard"><table class="dt"><thead><tr><th>Waiter</th><th class="r">Discounts</th><th class="r">Comps</th><th class="r">Voids</th><th class="r">Total</th></tr></thead><tbody id="ct-w"></tbody></table></div></div>
-    <div><div class="sh"><div class="st">By Day</div><div class="sr"></div></div><div class="tcard"><table class="dt"><thead><tr><th>Day</th><th class="r">Discounts</th><th class="r">Comps</th><th class="r">Voids</th><th class="r">Total</th></tr></thead><tbody id="ct-d"></tbody></table></div></div>
-  </div>
-  <div class="sec"><div class="sh"><div class="st">Detail</div><div class="sr"></div><div class="ss" id="ct-f"></div></div>
-    <div class="tcard"><table class="dt"><thead><tr><th>Date</th><th>Time</th><th>Type</th><th>Ticket</th><th>Table</th><th>Waiter</th><th>Guest/Client</th><th>Product</th><th class="r">Qty</th><th class="r">Net</th><th>Detail</th></tr></thead><tbody id="ct-b"></tbody></table></div></div>
-</div></div>
-<div class="panel" id="t-perf"><div class="page">
-  <div class="sec"><div class="sh"><div class="st" id="mtd-t">Month to Date</div><div class="sr"></div></div>
-    <div class="krow">
-      <div class="kpi cr"><div class="kl">Occupancy</div><div class="kv" id="m-o"></div><div class="km" id="m-om"></div><div class="kd" id="m-od"></div></div>
-      <div class="kpi cr"><div class="kl">Room Revenue</div><div class="kv" id="m-r"></div><div class="km" id="m-rm"></div><div class="kd" id="m-rd"></div></div>
-      <div class="kpi cr"><div class="kl">YTD Room Revenue</div><div class="kv" id="y-r"></div><div class="km" id="y-rm"></div><div class="kd" id="y-rd"></div></div>
-    </div></div>
-  <div class="sec"><div class="sh"><div class="st" id="perf-t">Monthly</div><div class="sr"></div></div>
-    <div class="tcard"><table class="dt"><thead><tr><th>Month</th><th class="r">Occ</th><th class="r">Occ LY</th><th class="c">YOY</th><th class="r">Room Rev</th><th class="r">Room Rev LY</th><th class="c">YOY</th><th class="r">Budget</th><th class="c">vs Budget</th></tr></thead>
-    <tbody id="perf-b"></tbody></table></div></div>
-</div></div>
-
-<!-- REVIEWS -->
-<div class="panel" id="t-ota"><div class="page">
-  <div class="sec"><div class="sh"><div class="st">OTA Scores</div><div class="sr"></div><button class="btn lt edit" onclick="openEdit('ota')">Edit</button></div>
-    <div class="ogrid" id="ota-g"></div><div class="upd" id="u-ota"></div></div>
-  <div class="sec"><div class="sh"><div class="st">Guest Comments</div><div class="sr"></div><div class="ss" id="com-lbl"></div></div>
-    <div class="krow" style="margin-bottom:14px">
-      <div class="kpi ca"><div class="kl">Responses</div><div class="kv" id="c-n"></div></div>
-      <div class="kpi ca"><div class="kl">Avg Score</div><div class="kv" id="c-s"></div></div>
-      <div class="kpi ca"><div class="kl">Would Recommend</div><div class="kv" id="c-r"></div></div>
-      <div class="kpi ca"><div class="kl">Positive</div><div class="kv" id="c-p" style="color:var(--pac)"></div></div>
-      <div class="kpi ca"><div class="kl">Negative</div><div class="kv" id="c-ng" style="color:var(--neg)"></div></div>
-    </div>
-    <div class="flt">
-      <div><label>Month</label><select class="fsel" id="f-mes"></select></div>
-      <div><label>Sentiment</label><select class="fsel" id="f-sent"><option value="">All</option><option>Positivo</option><option>Negativo</option><option>Neutro</option><option>Sin comentario</option></select></div>
-      <div><label>Area</label><select class="fsel" id="f-area"></select></div>
-    </div>
-    <div id="com-list"></div></div>
-</div></div>
-
-<!-- PIPELINE -->
-<div class="panel" id="t-pipe"><div class="page">
-  <div class="sec"><div class="sh"><div class="st">Sales Pipeline</div><div class="sr"></div><button class="btn lt edit" onclick="openEdit('pipeline')">Edit</button></div>
-    <div class="pgrid" id="pg"></div><div class="upd" id="u-pipeline"></div></div>
-  <div class="sec"><div class="sh"><div class="st">VIPs</div><div class="sr"></div><button class="btn lt edit" onclick="openEdit('vips')">Edit</button></div>
-    <div class="tcard"><table class="dt"><thead><tr><th>Guest</th><th>Room</th><th>Stay</th><th>Notes</th></tr></thead><tbody id="vip-b"></tbody></table></div><div class="upd" id="u-vips"></div></div>
-</div></div>
-
-<!-- OPS -->
-<div class="panel" id="t-ops"><div class="page">
-  <div class="sec"><div class="sh"><div class="st">Maintenance</div><div class="sr"></div><button class="btn lt edit" onclick="openEdit('maint')">Edit</button></div>
-    <div class="tcard" id="mlist"></div><div class="upd" id="u-maint"></div></div>
-</div></div>
-</main>
-
-<div id="modal"><div class="mbox"><h3 id="m-title"></h3><div id="m-body"></div>
-  <div class="mact"><button class="btn lt" id="m-add" onclick="addRow()">+ Add row</button>
-  <span><button class="btn lt" onclick="closeEdit()">Cancel</button> <button class="btn pri" id="m-save" onclick="saveEdit()">Save</button></span></div>
-</div></div>
-
-<footer class="footer">Casa Yuma · Puerto Escondido, Oaxaca · <span id="fts"></span></footer>
+    <div class="grid" id="cardGrid"></div>
+    <div class="foot-note" id="footNote"></div>
+  </main>
+</div>
 
 <script>
-/* ===== CONFIG (no secrets here) ===== */
-var CFG = {
-  API: 'https://script.google.com/macros/s/AKfycbyTuWD2Uf8Manew2KNpG0WCZTX8bMhuZA3hGV7eb-Cy2nQisGv6t6TeRBpCm3-_lmA/exec'          // Apps Script > Implementar > URL
+// ————— El directorio de colaboradores YA NO se copia aquí a mano —————
+// El selector de nombres del login (#userSel) se llena en vivo desde la pestaña "Usuarios"
+// del Sheet (acción pública 'listar_colaboradores' en Codigo.gs). Para agregar, quitar o
+// reactivar a alguien del selector, solo edita esa pestaña (columna E: Activo) — no hace
+// falta tocar este archivo ni los otros dos (pagos.html, requisiciones.html).
+const CONFIG={
+  WEBAPP_URL:'https://script.google.com/macros/s/AKfycbwaQK50qEOFGvYxoy3wpS17uPzru1BQAs0TYwnEeD50M1fe3UfNWqcy1AwN1wDOlqM/exec',
+  AUDITORIA_URL:'auditoria.html', // nombre/ubicación del archivo de Auditoría que ya tienes
 };
 
-var TOKEN = null, USER = null, DATA = null, WEEK = null, EDIT = null;
-var $ = function (id) { return document.getElementById(id); };
-var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
-var mxn = function (v) { return v == null || isNaN(+v) ? '—' : '$' + Math.round(+v).toLocaleString('en'); };
-var pct = function (v) { return v == null || isNaN(+v) ? '—' : (+v).toFixed(1) + '%'; };
-var num = function (v) { return v == null || isNaN(+v) ? '—' : Math.round(+v).toLocaleString('en'); };
-var MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-function addD(iso, n) { var d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
-function fmtD(iso, o) { return new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', Object.assign({ timeZone: 'UTC' }, o)); }
-function chg(a, b) { return a != null && b ? (a / b - 1) * 100 : null; }
-function delta(v) { return v == null ? '<span class="sm">—</span>' : '<span class="' + (v >= 0 ? 'pv' : 'nv') + '">' + (v >= 0 ? '+' : '') + v.toFixed(1) + '%</span>'; }
-function badge(id, v, txt) { var e = $(id); e.className = 'kd ' + (v == null ? 'neu' : v >= 0 ? 'pos' : 'neg'); e.textContent = v == null ? '—' : (v >= 0 ? '+' : '') + v.toFixed(1) + '% ' + txt; }
-function ss(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+// ————— Definición de módulos: nivel mínimo requerido para verlos habilitados —————
+// "levels" es por nivel (superfull/full/lider). "deptosExtra" agrega departamentos
+// puntuales aunque su nivel no baste por sí solo — ej. Recepción entra a Auditoría
+// aunque sea "lider", porque hace el cierre/cuadre diario.
+const MODULES=[
+  {id:'auditoria', tag:'Cuadre · Libro · Auditoría', title:'Auditoría', stripe:'aud',
+   desc:'Daily report, cuadre diario, libro contable y auditoría de transacciones por día.',
+   href:CONFIG.AUDITORIA_URL, levels:['superfull','full'], deptosExtra:['Recepción']},
+  {id:'pagos', tag:'Cuentas por pagar', title:'Pagos a Proveedores', stripe:'pagos',
+   desc:'Solicitud, aprobación y seguimiento de pagos a proveedores, con catálogo e historial.',
+   href:'pagos.html', levels:['superfull','full','lider']},
+  {id:'requisiciones', tag:'Compras internas', title:'Requisiciones', stripe:'req',
+   desc:'Solicitud y aprobación de requisiciones de compra por departamento.',
+   href:'requisiciones.html', levels:['superfull','full','lider']},
+  {id:'inventario', tag:'Control de stock', title:'Inventario', stripe:'inv',
+   desc:'Captura mensual de inventario por departamento (primeros 5 días del mes), con alertas de stock mínimo.',
+   href:'inventario.html', levels:['superfull','full','lider']},
+  {id:'horarios', tag:'Operación diaria', title:'Horarios Universal', stripe:'bit',
+   desc:'Horarios, bitácora de turnos y ocupación del hotel en vivo.',
+   href:'dashboard.html', levels:['superfull','full','lider']},
+  {id:'incidencias', tag:'Nómina', title:'Incidencias', stripe:'inc',
+   desc:'Registro mensual de incidencias de nómina por colaborador (faltas, permisos, horas extra…).',
+   // Tiene su propio login (Google Sign-In / Firebase), separado del PIN de Finanzas — igual que
+   // Auditoría. Este nivel/deptosExtra solo controla si la tarjeta se ve habilitada aquí; el acceso
+   // real lo valida incidencias-casayuma.html contra su propia lista de usuarios (USUARIOS_INICIALES).
+   href:'incidencias-casayuma.html', levels:['superfull','full'],
+   deptosExtra:['Restaurante','Cocina','Mantenimiento','Ama de llaves','Recepción']},
+];
 
-/* ===== LOGIN ===== */
-window.onload = function () {
-  document.querySelectorAll('.tbtn').forEach(function (b) { b.onclick = function () { tab(b.dataset.t, b); }; });
-  ['f-mes', 'f-sent', 'f-area'].forEach(function (id) { $(id).onchange = renderComments; });
-  TOKEN = ss('cy_sess');
-  if (TOKEN) load(false); else loadUsers();
-};
-function loadUsers() {
-  api('users', {}).then(function (j) {
-    $('luser').innerHTML = '<option value="">Select your name</option>' + j.users.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('');
-    var last = ss('cy_name'); if (last) $('luser').value = last;
-  }).catch(function (e) { $('lmsg').textContent = e.message; });
+// ————— Módulos anunciados pero aún sin HTML/backend — se configuran más adelante —————
+const PENDING_MODULES=[
+  {id:'calendario', tag:'Reservas · Eventos', title:'Calendario', stripe:'cal',
+   desc:'Calendario compartido de reservas, eventos y fechas clave de Casa Yuma.'},
+];
+
+let SESSION=null,PENDING=null;
+function esSuperfull(){ return SESSION && SESSION.nivel==='superfull'; }
+function esLiderCompras(){ return SESSION && SESSION.nivel==='lider' && SESSION.rolEspecial==='compras'; }
+function rolLabel(){
+  if(esSuperfull())return 'Superfull';
+  if(SESSION.nivel==='full')return 'Full';
+  if(esLiderCompras())return 'Líder Compras';
+  if(SESSION.nivel==='lider')return 'Líder';
+  return SESSION.nivel||'';
 }
-var CODE_SENT = false;
-$('luser') && ($('luser').onchange = function () { CODE_SENT = false; $('lcode').style.display = 'none'; $('lbtn').textContent = 'Send me a code'; });
-function doLogin(e) {
-  e.preventDefault();
-  var name = $('luser').value; if (!name) return;
-  var btn = $('lbtn'); btn.disabled = true; $('lmsg').textContent = '';
-  if (!CODE_SENT) {
-    btn.textContent = 'Sending…';
-    api('sendCode', { name: name }).then(function (j) {
-      CODE_SENT = true; ss('cy_name', name);
-      $('lcode').style.display = ''; $('lcode').focus(); btn.textContent = 'Enter';
-      $('lmsg').textContent = 'Code sent to ' + j.sent;
-    }).catch(function (err) { $('lmsg').textContent = err.message; btn.textContent = 'Send me a code'; })
-      .finally(function () { btn.disabled = false; });
+(function(){
+  const sel=document.getElementById('userSel');
+  sel.innerHTML='<option value="">Cargando…</option>';
+  apiGet({accion:'listar_colaboradores'}).then(j=>{
+    if(!j || !j.ok || !j.usuarios || !j.usuarios.length){ sel.innerHTML='<option value="">— escribe tu número abajo —</option>'; return; }
+    sel.innerHTML='';
+    j.usuarios.forEach(u=>{const o=document.createElement('option');o.value=u.id;o.textContent=u.nombre;sel.appendChild(o);});
+    sel.onchange=()=>{document.getElementById('userId').value=sel.value;};
+    document.getElementById('userId').value=sel.value;
+  }).catch(()=>{ sel.innerHTML='<option value="">— escribe tu número abajo —</option>'; });
+})();
+
+async function apiGet(params){params=Object.assign({},params,{_ts:Date.now()});const qs=Object.keys(params).map(k=>k+'='+encodeURIComponent(params[k])).join('&');const res=await fetch(CONFIG.WEBAPP_URL+'?'+qs,{cache:'no-store'});return res.json();}
+async function apiPost(body){const res=await fetch(CONFIG.WEBAPP_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return res.json();}
+
+async function identificar(){
+  const id=document.getElementById('userId').value.trim().toUpperCase();
+  const err=document.getElementById('gateErr'),info=document.getElementById('gateInfo');
+  err.textContent='';info.textContent='Verificando…';
+  try{
+    const j=await apiGet({accion:'login',id:id});
+    if(!j.ok){info.textContent='';err.textContent=j.error;return;}
+    PENDING={id:j.id,nombre:j.nombre,nivel:j.nivel,departamento:j.departamento,rolEspecial:j.rolEspecial,tienePin:j.tienePin};info.textContent='';
+    document.getElementById('step1').classList.add('hidden');document.getElementById('step2').classList.remove('hidden');
+    if(j.tienePin){document.getElementById('pinLabel').textContent='Tu PIN · '+j.nombre.split(' ')[0];document.getElementById('pinInput2wrap').classList.add('hidden');document.getElementById('pinBtn').textContent='Entrar';}
+    else{document.getElementById('pinLabel').textContent='Crea tu PIN · '+j.nombre.split(' ')[0];document.getElementById('pinInput2wrap').classList.remove('hidden');document.getElementById('pinBtn').textContent='Crear PIN y entrar';info.textContent='Primera vez: define un PIN de 4 a 6 dígitos.';}
+    document.getElementById('pinInput').focus();
+  }catch(e){info.textContent='';err.textContent='No se pudo conectar. Revisa CONFIG.WEBAPP_URL.';}
+}
+function volverStep1(){document.getElementById('step2').classList.add('hidden');document.getElementById('step1').classList.remove('hidden');document.getElementById('gateErr').textContent='';document.getElementById('gateInfo').textContent='';document.getElementById('pinInput').value='';document.getElementById('pinInput2').value='';}
+async function pinSubmit(){
+  const pin=document.getElementById('pinInput').value.trim();const err=document.getElementById('gateErr');err.textContent='';
+  if(!/^\d{4,6}$/.test(pin)){err.textContent='El PIN debe ser de 4 a 6 dígitos.';return;}
+  try{
+    let j;
+    if(PENDING.tienePin){j=await apiGet({accion:'entrar',id:PENDING.id,pin:pin});}
+    else{const pin2=document.getElementById('pinInput2').value.trim();if(pin!==pin2){err.textContent='Los PIN no coinciden.';return;}j=await apiPost({accion:'crearPin',id:PENDING.id,pin:pin});}
+    if(!j.ok){err.textContent=j.error;return;}
+    SESSION={id:PENDING.id,pin:pin,nombre:j.nombre||PENDING.nombre,nivel:j.nivel||PENDING.nivel,departamento:j.departamento||PENDING.departamento||'',rolEspecial:j.rolEspecial||PENDING.rolEspecial||''};
+    entrarApp();
+  }catch(e){err.textContent='No se pudo conectar.';}
+}
+document.getElementById('pinInput').addEventListener('keydown',e=>{if(e.key==='Enter')pinSubmit();});
+document.getElementById('pinInput2').addEventListener('keydown',e=>{if(e.key==='Enter')pinSubmit();});
+document.getElementById('userId').addEventListener('keydown',e=>{if(e.key==='Enter')identificar();});
+
+function entrarApp(){
+  document.getElementById('gate').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('whoLabel').textContent=SESSION.nombre+' · '+rolLabel();
+  // Deja la sesión disponible para pagos.html / requisiciones.html si viven en el mismo dominio/carpeta
+  try{sessionStorage.setItem('CY_FIN_SESSION',JSON.stringify(SESSION));}catch(e){}
+  buildCards();
+}
+function logout(){try{sessionStorage.removeItem('CY_FIN_SESSION');}catch(e){}location.reload();}
+
+function buildCards(){
+  const grid=document.getElementById('cardGrid');
+  grid.innerHTML='';
+  MODULES.forEach(m=>{
+    const allowed=m.levels.includes(SESSION.nivel) || (m.deptosExtra && m.deptosExtra.includes(SESSION.departamento));
+    const card=document.createElement('div');
+    card.className='card'+(allowed?'':' locked');
+    card.innerHTML=`<div class="stripe ${m.stripe}"></div>
+      ${allowed?'':'<div class="lockbadge">Sin acceso</div>'}
+      <div class="tag">${m.tag}</div>
+      <h3>${m.title}</h3>
+      <p>${m.desc}</p>
+      <a class="go" href="${allowed?m.href:'#'}" target="_blank" rel="noopener">${allowed?'Entrar →':'Nivel insuficiente'}</a>`;
+    grid.appendChild(card);
+  });
+  PENDING_MODULES.forEach(m=>{
+    const card=document.createElement('div');
+    card.className='card pending';
+    card.innerHTML=`<div class="stripe ${m.stripe}"></div>
+      <div class="pendbadge">Pendiente de configurar</div>
+      <div class="tag">${m.tag}</div>
+      <h3>${m.title}</h3>
+      <p>${m.desc}</p>
+      <a class="go" href="#">Próximamente</a>`;
+    grid.appendChild(card);
+  });
+  const soon=document.createElement('div');
+  soon.className='card soon';
+  soon.innerHTML=`<div class="tag">Próximamente</div><h3>Siguiente módulo</h3><p>Este espacio queda listo para lo que sigue — presupuesto anual, nómina, control de activos…</p>`;
+  grid.appendChild(soon);
+  let nota;
+  if(esSuperfull()){
+    nota='Ves todos los módulos como Superfull: apruebas Pagos y Requisiciones, y eres el único que puede revertir una aprobación, editar un renglón ya procesado, o capturar/corregir Inventario fuera de la ventana de los primeros 5 días del mes. Auditoría te pedirá tu PIN de ese sistema por separado la primera vez.';
+  } else if(SESSION.nivel==='full'){
+    nota='Ves todos los módulos porque tu nivel de acceso es "full": apruebas Pagos y Requisiciones de todos los departamentos, y ves el consolidado de Inventario (sin capturar). Auditoría te pedirá tu PIN de ese sistema por separado la primera vez.';
+  } else if(esLiderCompras()){
+    nota='Como Líder Compras tienes Requisiciones de todos los departamentos (sin aprobar), administras el catálogo de artículos, y capturas el Inventario de Almacén general durante los primeros 5 días de cada mes. En Pagos puedes capturar solicitudes, pero solo ves las tuyas.';
+  } else if(SESSION.nivel==='lider'){
+    nota='Como líder de departamento, tienes Requisiciones para '+(SESSION.departamento||'tu departamento')+', y capturas el Inventario de tu área durante los primeros 5 días de cada mes (el resto del mes, solo en modo lectura). En Pagos puedes capturar solicitudes, pero solo ves las tuyas — aprobarlas es nivel "full".';
   } else {
-    btn.textContent = 'Checking…';
-    api('verify', { name: name, code: $('lcode').value }).then(function (j) {
-      TOKEN = j.session; ss('cy_sess', TOKEN); $('lcode').value = ''; load(false);
-    }).catch(function (err) { $('lmsg').textContent = err.message; })
-      .finally(function () { btn.disabled = false; btn.textContent = 'Enter'; });
+    nota='Pagos y Requisiciones están reservados a colaboradores con acceso asignado. Habla con administración si lo necesitas.';
   }
-}
-function signOut(msg) {
-  if (TOKEN && typeof msg !== 'string') api('logout', {}).catch(function () {});
-  ss('cy_sess', null); TOKEN = null;
-  $('login').classList.remove('out'); $('loading').classList.add('out');
-  $('lmsg').textContent = typeof msg === 'string' ? msg.replace(/^AUTH: /, '') : '';
-  CODE_SENT = false; $('lcode').style.display = 'none'; $('lbtn').textContent = 'Send me a code'; loadUsers();
-}
-function api(action, extra) {
-  return fetch(CFG.API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(Object.assign({ action: action, session: TOKEN }, extra || {})) })
-    .catch(function () { throw new Error('Cannot reach the report server. Open the /exec URL in your browser: it should say "Casa Yuma Weekly API OK".'); })
-    .then(function (r) { return r.text(); })
-    .then(function (t) { try { return JSON.parse(t); } catch (e) { throw new Error('Cannot reach the report server. Check the Apps Script deployment (URL ending in /exec, access: Anyone).'); } })
-    .then(function (j) { if (j.error) { if (/^AUTH/.test(j.error)) signOut(j.error); throw new Error(j.error); } return j; });
-}
-
-/* ===== LOAD ===== */
-function lastMonday() { var t = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' }), dow = new Date(t + 'T12:00:00Z').getUTCDay(); return addD(t, -((dow + 6) % 7) - 7); }
-function maxWeek() { return lastMonday(); }   // última semana cerrada
-function shiftWeek(n) { if (!WEEK) return; var w = addD(WEEK, n); if (n > 0 && w > maxWeek()) return; WEEK = w; load(false); }
-var TICK = null;
-function load(fresh) {
-  $('loading').classList.remove('out');
-  var t = 0; clearInterval(TICK); $('ltime').textContent = 'Building report…';
-  TICK = setInterval(function () { t++; $('ltime').textContent = 'Building report… ' + t + 's' + (t > 15 ? ' · first load of a week takes a while; the next ones are cached' : ''); }, 1000);
-  api('report', { week: WEEK, fresh: fresh }).then(function (d) {
-    clearInterval(TICK); DATA = d; USER = d.user; WEEK = d.week.start;
-    render();
-    $('login').classList.add('out'); $('loading').classList.add('out');
-  }).catch(function (e) {
-    clearInterval(TICK); $('loading').classList.add('out');
-    if (TOKEN) { $('warnwrap').style.display = 'block'; $('warn').textContent = 'Could not load data: ' + e.message; $('login').classList.add('out'); }
-  });
-}
-
-function render() {
-  var d = DATA;
-  document.body.classList.toggle('can-edit', USER.role === 'edit');
-  $('uname').textContent = USER.name + (USER.role === 'edit' ? ' · editor' : '');
-  $('hwk').textContent = fmtD(d.week.start, { month: 'long', day: 'numeric' }) + ' – ' + fmtD(d.week.end, { month: 'long', day: 'numeric', year: 'numeric' });
-  $('hsub').textContent = 'Monday to Sunday · data through ' + d.lastDay;
-  $('fts').textContent = (d.builtAt ? 'Data built ' + d.builtAt + ' · ' : '') + 'Viewed ' + new Date().toLocaleString('en-US') + (d.ms ? ' · ' + (d.ms / 1000).toFixed(1) + 's' : '') + (d.timing ? ' · ' + Object.keys(d.timing).map(function (k) { return k + ' ' + (d.timing[k] > 99 ? (d.timing[k] / 1000).toFixed(1) + 's' : d.timing[k]); }).join(', ') : '');
-  $('nextBtn').style.visibility = d.week.start >= maxWeek() ? 'hidden' : 'visible';
-  $('warnwrap').style.display = d.warnings.length ? 'block' : 'none';
-  $('warn').innerHTML = d.warnings.map(esc).join('<br>');
-  renderOcc(); renderWell(); renderFB(); renderCtl(); renderPerf(); renderManual(); initComments();
-}
-
-function tab(id, b) {
-  document.querySelectorAll('.panel').forEach(function (p) { p.classList.remove('on'); });
-  document.querySelectorAll('.tbtn').forEach(function (x) { x.classList.remove('on'); });
-  $('t-' + id).classList.add('on'); b.classList.add('on');
-}
-
-/* ===== CONTROL: descuentos, cortesías, voids (de grande a específico) ===== */
-var CT = { t: null, w: null };
-function ctSet(t, w) { CT.t = (t === undefined ? CT.t : t); CT.w = (w === undefined ? CT.w : w); renderCtl(); }
-function renderCtl() {
-  var c = DATA.ctrl;
-  if (!c) { $('ct-k').innerHTML = '<div class="warn">No Poster control data for this week yet (tab POSTER_CONTROL in the Daily Report).</div>'; ['ct-w', 'ct-d', 'ct-b'].forEach(function (i) { $(i).innerHTML = ''; }); $('ct-n').textContent = ''; $('ct-f').textContent = ''; return; }
-  var LB = { 'Descuento': 'Discounts', 'Cortesía': 'Comps', 'Void ticket': 'Voided tickets', 'Void producto': 'Voided items' };
-  var arrow = function (a, b) { if (!b) return ''; var p = (a - b) / b * 100; return (p > 0 ? '▲ ' : p < 0 ? '▼ ' : '') + Math.abs(Math.round(p)) + '% vs prev week'; };
-  var pct = function (m) { return c.base ? (m / c.base * 100).toFixed(1) + '% of F&B' : ''; };
-  var k = '<div class="kpi dark' + (CT.t ? '' : ' sel') + '" style="cursor:pointer" onclick="ctSet(null,null)"><div class="kl">Total</div><div class="kv">' + mxn(c.total) + '</div><div class="km">' + pct(c.total) + (c.prevTotal ? ' · ' + arrow(c.total, c.prevTotal) : '') + '</div></div>';
-  c.tipos.forEach(function (t) {
-    k += '<div class="kpi ca' + (CT.t === t ? ' sel' : '') + '" style="cursor:pointer' + (CT.t === t ? ';outline:2px solid var(--sand-dk)' : '') + '" onclick="ctSet(\'' + t + '\')"><div class="kl">' + LB[t] + '</div><div class="kv">' + mxn(c.cur[t].m) + '</div><div class="km">' + c.cur[t].n + ' · ' + pct(c.cur[t].m) + '</div><div class="km">' + arrow(c.cur[t].m, c.prev[t].m) + '</div></div>';
-  });
-  $('ct-k').innerHTML = k;
-  var cell = function (o) { return '<td class="r">' + (o.m ? mxn(o.m) + ' <span class="sm">(' + o.n + ')</span>' : '<span class="sm">—</span>') + '</td>'; };
-  var tot = function (t) { return c.tipos.reduce(function (s, x) { return s + t[x].m; }, 0); };
-  var line = function (lab, t, on, js) {
-    return '<tr style="cursor:pointer' + (on ? ';font-weight:500' : '') + '" onclick="' + js + '"><td class="b">' + esc(lab) + '</td>' + cell(t['Descuento']) + cell(t['Cortesía']) +
-      '<td class="r">' + ((t['Void ticket'].m + t['Void producto'].m) ? mxn(t['Void ticket'].m + t['Void producto'].m) + ' <span class="sm">(' + (t['Void ticket'].n + t['Void producto'].n) + ')</span>' : '<span class="sm">—</span>') + '</td><td class="r b">' + mxn(tot(t)) + '</td></tr>';
-  };
-  $('ct-w').innerHTML = c.byW.map(function (x) { return line(x.w, x.t, CT.w === x.w, 'ctSet(undefined,' + JSON.stringify(x.w).replace(/"/g, '&quot;') + ')'); }).join('') || '<tr><td colspan="5" class="sm">No events</td></tr>';
-  $('ct-d').innerHTML = c.byD.map(function (x) { return line(fmtD(x.d, { weekday: 'short', day: 'numeric' }), x.t, false, 'ctSet()'); }).join('');
-  var rows = c.rows.filter(function (r) { return (!CT.t || r.t === CT.t) && (!CT.w || r.w === CT.w); });
-  $('ct-f').innerHTML = (CT.t ? LB[CT.t] : 'All') + (CT.w ? ' · ' + esc(CT.w) : '') + ((CT.t || CT.w) ? ' · <a href="#" onclick="ctSet(null,null);return false" style="color:inherit">clear</a>' : '');
-  $('ct-b').innerHTML = rows.map(function (r) {
-    return '<tr><td>' + fmtD(r.d, { month: 'short', day: 'numeric' }) + '</td><td>' + esc(r.h) + '</td><td>' + esc(LB[r.t] || r.t) + '</td><td>' + esc(r.id) + '</td><td>' + esc(r.mesa) + '</td><td>' + esc(r.w) + '</td><td>' + esc(r.c) + '</td><td>' + esc(r.p) + '</td><td class="r">' + (r.q || '') + '</td><td class="r b">' + mxn(r.m) + '</td><td class="sm">' + esc(r.x) + (r.g ? ' · 🔑 manager' : '') + '</td></tr>';
-  }).join('') || '<tr><td colspan="11" class="sm">No events</td></tr>';
-  $('ct-n').textContent = 'Comps = tickets or items at 100% or closed with no payment. Voided items = removed after being sent to the kitchen' + (c.corr ? ' (' + c.corr + ' more removed before the kitchen are not counted)' : '') + '. 🔑 = manager PIN used on the ticket.' + (c.truncated ? ' Showing first 600 rows.' : '');
-}
-
-/* ===== OCCUPANCY ===== */
-function renderOcc() {
-  var o = DATA.occ, n = o.length || 1, so = 0, rev = 0, rp = 0, sold = 0;
-  $('occ-b').innerHTML = o.map(function (r) {
-    so += r.occ; rev += r.rev; rp += r.revpar; if (r.adr) sold += r.rev / r.adr;
-    var st = r.occ >= 90 ? 'pv' : r.occ < 60 ? 'nv' : '';
-    return '<tr' + (r.otb ? ' style="font-style:italic"' : '') + '><td class="b">' + fmtD(r.d, { weekday: 'short', month: 'short', day: 'numeric' }) + (r.otb ? ' <span class="tag">OTB</span>' : '') + '</td><td class="r ' + st + '">' + pct(r.occ) + '</td><td class="r">' + mxn(r.adr) + '</td><td class="r">' + mxn(r.revpar) + '</td><td class="r b">' + mxn(r.rev) + '</td></tr>';
-  }).join('') || '<tr><td colspan="5" class="empty">No data for this week yet</td></tr>';
-  var adr = sold ? rev / sold : 0;
-  $('occ-f').innerHTML = '<tr><td>AVG / TOTAL</td><td class="r">' + pct(so / n) + '</td><td class="r">' + mxn(adr) + '</td><td class="r">' + mxn(rp / n) + '</td><td class="r">' + mxn(rev) + '</td></tr>';
-  $('k-occ').textContent = pct(so / n); $('k-adr').textContent = mxn(adr); $('k-revpar').textContent = mxn(rp / n); $('k-room').textContent = mxn(rev);
-  var f = DATA.fc || [], fr = 0, frm = 0, fo = 0;
-  $('fc-lbl').textContent = 'On the books · ' + fmtD(addD(DATA.week.start, 7), { month: 'short', day: 'numeric' }) + ' – ' + fmtD(addD(DATA.week.start, 13), { month: 'short', day: 'numeric' });
-  $('fc-b').innerHTML = f.map(function (r) {
-    fr += r.rooms; frm += r.rev; fo += r.occ;
-    return '<tr><td class="b">' + fmtD(r.d, { weekday: 'short', month: 'short', day: 'numeric' }) + '</td><td class="r">' + r.rooms + '</td><td class="r">' + pct(r.occ) + '</td><td class="r">' + mxn(r.adr) + '</td><td class="r b">' + mxn(r.rev) + '</td></tr>';
-  }).join('') || '<tr><td colspan="5" class="empty">Forecast not available</td></tr>';
-  $('fc-f').innerHTML = f.length ? '<tr><td>AVG / TOTAL</td><td class="r">' + fr + '</td><td class="r">' + pct(fo / f.length) + '</td><td class="r">' + mxn(fr ? frm / fr : 0) + '</td><td class="r">' + mxn(frm) + '</td></tr>' : '';
-}
-
-/* ===== WELLNESS ===== */
-var CATL = { 'Spa': 'Spa & Massages', 'Wellness': 'Classes & Ceremonies', 'Actividades': 'Activities', 'Transportación': 'Transport (La Ola)', 'Day Pass': 'Day Pass', 'Shop / Boutique': 'Boutique', 'Lavandería': 'Laundry', 'Taxis': 'Transport (taxis)', 'Otros': 'Other' };
-var CATC = ['var(--pac)', 'var(--cact)', 'var(--car)', 'var(--sand-dk)', 'var(--pac-dk)', 'var(--ink2)', 'var(--muted)'];
-function bars(el, list, label, color) {
-  var mx = list[0] ? list[0].rev : 1;
-  $(el).innerHTML = list.map(function (x, i) {
-    return '<div class="bitem"><div>' + esc(label(x)) + '</div><div class="btrack"><div class="bfill" style="width:' + (x.rev / mx * 100).toFixed(1) + '%;background:' + (color || CATC[i % 7]) + '"></div></div><div class="brev">' + mxn(x.rev) + '</div><div class="bcnt">' + (x.qty != null ? num(x.qty) + ' pcs' : '') + '</div></div>';
-  }).join('') || '<div class="empty">No data</div>';
-}
-function marg(x) { return x && x.revKnown ? Math.round(x.profit / x.revKnown * 100) + '%' : '—'; }
-var MONTH = null;
-function renderWell() {
-  var w = DATA.well || {}, sw = w.svcW || [], aw = w.agendaW || [], iss = w.issues || [];
-  var tot = function (l, k) { return l.reduce(function (s, x) { return s + (x[k] || 0); }, 0); };
-  var a = { profit: tot(aw, 'profit'), revKnown: tot(aw, 'revKnown') };
-  $('w-rev').textContent = mxn(w.total); $('w-cnt').textContent = num(tot(sw, 'count'));
-  $('w-pro').textContent = mxn(a.profit); $('w-mar').textContent = marg(a);
-  $('w-dp').textContent = mxn(w.dpRev); $('w-dpn').textContent = w.dpCount ? w.dpCount + ' pass' + (w.dpCount > 1 ? 'es' : '') : 'No sales this week';
-  bars('w-bars', (w.cats || []).slice().sort(function (x, y) { return y.rev - x.rev; }), function (x) { return CATL[x.cat] || x.cat; });
-  $('w-dq').style.display = iss.length ? 'block' : 'none';
-  $('w-dq').innerHTML = iss.length ? '<b>' + iss.length + ' Agenda row(s) incomplete</b> (excluded from margin):<br>' + iss.map(function (i) {
-    return '• ' + esc(i.d + ' · ' + (i.guest || '—') + ' · ' + i.cat + ' / ' + i.svc) + ' → <em>' + esc(i.issue) + '</em>'; }).join('<br>') : '';
-  var last = '';
-  $('w-b').innerHTML = sw.slice().sort(function (x, y) { return x.cat === y.cat ? y.rev - x.rev : x.cat.localeCompare(y.cat); }).map(function (s) {
-    var c = s.cat !== last ? esc(CATL[s.cat] || s.cat) : ''; last = s.cat;
-    return '<tr><td class="b">' + c + '</td><td>' + esc(s.svc) + '</td><td class="r">' + s.count + '</td><td class="r b">' + mxn(s.rev) + '</td><td class="r sm">' + (s.count > 0 ? mxn(s.rev / s.count) : '—') + '</td></tr>';
-  }).join('') || '<tr><td colspan="5" class="empty">No services this week</td></tr>';
-  $('w-f').innerHTML = '<tr><td colspan="2">TOTAL</td><td class="r">' + tot(sw, 'count') + '</td><td class="r">' + mxn(tot(sw, 'rev')) + '</td><td></td></tr>';
-  // selector de meses: enero del año hasta el mes actual
-  var cur = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' }).slice(0, 7), opts = [];
-  for (var y = +cur.slice(0, 4) - 1; y <= +cur.slice(0, 4); y++) for (var mo = 1; mo <= 12; mo++) { var k = y + '-' + ('0' + mo).slice(-2); if (k >= '2026-01' && k <= cur) opts.push(k); }
-  MONTH = w.month || null;
-  $('w-msel').innerHTML = opts.reverse().map(function (k) { return '<option value="' + k + '">' + MO[+k.slice(5) - 1] + ' ' + k.slice(0, 4) + '</option>'; }).join('');
-  if (MONTH) $('w-msel').value = MONTH.start.slice(0, 7);
-  renderMonth();
-}
-function pickMonth(ym) {
-  $('w-mtd-t').textContent = 'Loading ' + MO[+ym.slice(5) - 1] + '…';
-  api('month', { month: ym }).then(function (j) { MONTH = j.month; renderMonth(); })
-    .catch(function (e) { $('w-mtd-t').textContent = e.message; });
-}
-function renderMonth() {
-  var m = MONTH || { start: DATA.week.end.slice(0, 8) + '01', end: DATA.week.end, cats: [], total: 0, count: 0, svc: [], agenda: [] };
-  var aw = (DATA.well || {}).agendaW || [], am = m.agenda || [], byRev = function (x, y) { return y.rev - x.rev; };
-  var full = m.end.slice(8) === new Date(Date.UTC(+m.start.slice(0, 4), +m.start.slice(5, 7), 0)).toISOString().slice(8, 10);
-  $('w-mtd-t').textContent = MO[+m.start.slice(5, 7) - 1] + ' ' + m.start.slice(0, 4) + (full ? ' · full month' : ' · through ' + fmtD(m.end, { month: 'short', day: 'numeric' }));
-  $('w-mgm').textContent = MO[+m.start.slice(5, 7) - 1];
-  $('w-mrev').textContent = mxn(m.total); $('w-mcnt').textContent = num(m.count);
-  var best = (m.svc || []).slice().sort(function (x, y) { return y.count - x.count; })[0];
-  $('w-best').textContent = best ? best.svc : '—'; $('w-bestn').textContent = best ? best.count + ' sold · ' + mxn(best.rev) : '';
-  var tc = m.cats.slice().sort(byRev)[0];
-  $('w-topc').textContent = tc ? (CATL[tc.cat] || tc.cat) : '—'; $('w-topcn').textContent = tc && m.total ? Math.round(tc.rev / m.total * 100) + '% of month' : '';
-  bars('w-mbars', m.cats.slice().sort(byRev), function (x) { return CATL[x.cat] || x.cat; });
-  $('w-top').innerHTML = (m.svc || []).slice(0, 10).map(function (s, i) {
-    return '<tr><td class="sm">' + (i + 1) + '</td><td class="b">' + esc(s.svc) + '<div class="sm">' + esc(CATL[s.cat] || s.cat) + '</div></td><td class="r">' + s.count + '</td><td class="r b">' + mxn(s.rev) + '</td><td class="r sm">' + (m.total ? Math.round(s.rev / m.total * 100) + '%' : '—') + '</td></tr>';
-  }).join('') || '<tr><td colspan="5" class="empty">No data</td></tr>';
-  var cats = {}; aw.forEach(function (x) { cats[x.cat] = { w: x }; }); am.forEach(function (x) { (cats[x.cat] = cats[x.cat] || {}).m = x; });
-  $('w-mg').innerHTML = Object.keys(cats).sort(function (p, q) { return ((cats[q].m || {}).rev || 0) - ((cats[p].m || {}).rev || 0); }).map(function (k) {
-    var c = cats[k]; return '<tr><td class="b">' + esc(CATL[k] || k) + '</td><td class="r">' + mxn((c.w || {}).rev || 0) + '</td><td class="r">' + marg(c.w) + '</td><td class="r">' + mxn((c.m || {}).rev || 0) + '</td><td class="r">' + marg(c.m) + '</td></tr>';
-  }).join('') || '<tr><td colspan="5" class="empty">No Agenda records</td></tr>';
-}
-
-/* ===== F&B ===== */
-function renderFB() {
-  var f = DATA.fb, t = f.rest || 1;
-  $('fb-rest').textContent = mxn(f.rest); $('fb-alim').textContent = mxn(f.alim); $('fb-beb').textContent = mxn(f.beb);
-  $('fb-alimp').textContent = f.rest ? (f.alim / t * 100).toFixed(0) + '% of restaurant' : '';
-  $('fb-bebp').textContent = f.rest ? (f.beb / t * 100).toFixed(0) + '% of restaurant' : '';
-  $('fb-pax').textContent = num(f.pax); $('fb-avg').textContent = mxn(f.avg);
-  $('fb-ev').textContent = mxn(f.ev); $('fb-mb').textContent = mxn(f.minibar); $('fb-cig').textContent = mxn(f.cig); $('fb-ab').textContent = mxn(f.ab);
-  bars('fb-ta', f.topAlim, function (x) { return x.prod; }, 'var(--cact)');
-  bars('fb-tb', f.topBeb, function (x) { return x.prod; }, 'var(--pac)');
-  var ot = DATA.ot, cov = 0, net = 0;
-  ot.forEach(function (r) { cov += r.size; if (/opentable/i.test(r.fuente)) net++; });
-  $('ot-n').textContent = ot.length; $('ot-c').textContent = cov; $('ot-net').textContent = net; $('ot-dir').textContent = ot.length - net;
-  $('ot-b').innerHTML = ot.sort(function (a, b) { return a.fecha < b.fecha ? -1 : 1; }).map(function (r) {
-    return '<tr><td class="sm">' + fmtD(r.fecha, { weekday: 'short', month: 'short', day: 'numeric' }) + '</td><td class="sm">' + esc(r.hora) + '</td><td class="b">' + esc(r.nombre) + '</td><td class="r">' + r.size + '</td><td>' + esc(r.fuente) + '</td><td>' + esc(r.etiqueta || '—') + '</td></tr>';
-  }).join('') || '<tr><td colspan="6" class="empty">No reservations loaded for this week</td></tr>';
-}
-
-/* ===== PERFORMANCE ===== */
-function renderPerf() {
-  var p = DATA.perf, m = p.months, cm = Number(addD(DATA.week.start, 3).slice(5, 7)) - 1, c = m[cm];   // mismo mes que usa el servidor (el de más días de la semana)
-  $('perf-t').textContent = p.year + ' vs ' + (p.year - 1) + ' vs Budget';
-  $('mtd-t').textContent = MO[cm] + ' ' + p.year + ' · month to date';
-  $('m-o').textContent = pct(c.o); $('m-om').textContent = 'LY ' + pct(c.oLY) + ' · Budget ' + pct(c.bO); badge('m-od', chg(c.o, c.oLY), 'vs LY');
-  $('m-r').textContent = mxn(c.r); $('m-rm').textContent = 'LY ' + mxn(c.rLY) + ' · Budget ' + mxn(c.bR); badge('m-rd', chg(c.r, c.rLY), 'vs LY');
-  var yr = 0, yl = 0;
-  for (var i = 0; i < cm; i++) { yr += m[i].r || 0; yl += m[i].rLY || 0; }
-  $('y-r').textContent = mxn(yr); $('y-rm').textContent = 'Closed months · LY ' + mxn(yl); badge('y-rd', chg(yr, yl), 'vs LY');
-  $('perf-b').innerHTML = m.map(function (r, i) {
-    return '<tr' + (i === cm ? ' style="outline:1px solid var(--pac)"' : '') + '><td class="b">' + MO[i] + '</td><td class="r">' + pct(r.o) + '</td><td class="r sm">' + pct(r.oLY) + '</td><td class="c">' + delta(chg(r.o, r.oLY)) +
-      '</td><td class="r b">' + mxn(r.r) + '</td><td class="r sm">' + mxn(r.rLY) + '</td><td class="c">' + delta(chg(r.r, r.rLY)) + '</td><td class="r sm">' + mxn(r.bR) + '</td><td class="c">' + delta(chg(r.r, r.bR)) + '</td></tr>';
-  }).join('');
-  var x = DATA.mix;
-  renderMix(x); renderOverall(x);
-}
-function renderOverall(x) {
-  var pv = x.prev, aw = (DATA.well || {}).agendaW || [];
-  var prof = aw.reduce(function (s, a) { return s + (a.profit || 0); }, 0), known = aw.reduce(function (s, a) { return s + (a.revKnown || 0); }, 0);
-  $('o-occ').textContent = $('k-occ').textContent; $('o-adr').textContent = $('k-adr').textContent; $('o-revpar').textContent = $('k-revpar').textContent;
-  $('o-tot').textContent = mxn(x.total);
-  badge('o-totd', pv ? chg(x.total, pv.total) : null, 'vs prev week');
-  $('o-wp').textContent = known ? mxn(prof) : '—';
-  $('o-wpm').textContent = known ? 'Wellness only' : 'No cost data yet';
-}
-/* Ingresos de todos los departamentos. Utilidad solo donde hay costos capturados (Wellness · Agenda); no se inventa en Rooms ni F&B. */
-function renderMix(x) {
-  var w = DATA.well || {}, f = DATA.fb || {}, pv = x.prev || {}, tot = x.total || 0;
-  var aw = w.agendaW || [], prof = aw.reduce(function (s, a) { return s + (a.profit || 0); }, 0), known = aw.reduce(function (s, a) { return s + (a.revKnown || 0); }, 0);
-  var other = tot - x.room - x.ab - (w.total || 0), pOther = pv.total != null ? pv.total - pv.room - pv.ab - pv.well : null;
-  var sh = function (v) { return tot ? Math.round(v / tot * 100) + '%' : '—'; };
-  var row = function (label, rev, prevRev, profit, margin, sub, bold) {
-    return '<tr' + (bold ? ' style="font-weight:500"' : '') + '><td class="' + (sub ? 'sm' : 'b') + '"' + (sub ? ' style="padding-left:28px"' : '') + '>' + esc(label) + '</td><td class="r' + (sub ? ' sm' : ' b') + '">' + mxn(rev) + '</td><td class="r sm">' + sh(rev) + '</td><td class="c">' +
-      (prevRev == null ? '<span class="sm">—</span>' : delta(chg(rev, prevRev))) + '</td><td class="r">' + (profit == null ? '<span class="sm">—</span>' : mxn(profit)) + '</td></tr>';
-  };
-  var rows = [row('Rooms', x.room, pv.room, null, null)];
-  rows.push(row('Food & Beverage', x.ab, pv.ab, null, null));
-  [['Restaurant', f.rest], ['Events', f.ev], ['Minibar', f.minibar], ['Cigars', f.cig]].forEach(function (s) { if (s[1]) rows.push(row(s[0], s[1], null, null, null, true)); });
-  rows.push(row('Wellness & Activities', w.total || 0, pv.well, known ? prof : null, known ? marg({ profit: prof, revKnown: known }) : null));
-  (w.cats || []).slice().sort(function (a, b) { return b.rev - a.rev; }).forEach(function (c) { rows.push(row(CATL[c.cat] || c.cat, c.rev, null, null, null, true)); });
-  if (Math.abs(other) > 0.5) {
-    rows.push(row('Other room charges & misc.', other, pOther, null, null));
-    var o = x.other || {};
-    [['Other room charges', o.habExtras], ['No-Show', o.noShow], ['Early check-in', o.early], ['Late check-out', o.late], ['Pet fee', o.pet], ['Other misc.', o.misc]].forEach(function (z) { if (Math.abs(z[1] || 0) > 0.5) rows.push(row(z[0], z[1], null, null, null, true)); });
-  }
-  rows.push(row('TOTAL HOTEL', tot, pv.total, null, null, false, true));
-  $('mix-b').innerHTML = rows.join('');
-  $('mix-n').textContent = 'Profit is shown only where costs are recorded (Wellness · Agenda rows with cost' + (known && w.total ? '; covers ' + Math.round(known / w.total * 100) + '% of Wellness revenue' : '') + '). Rooms and F&B costs are not part of this report. Prev week = the 7 days before.';
-}
-
-/* ===== MANUAL ===== */
-function upd(k) { var u = DATA.manual.updated[k]; $('u-' + k).textContent = u ? 'Updated by ' + u : ''; }
-function renderManual() {
-  var m = DATA.manual, o = m.ota || {};
-  $('ota-g').innerHTML = [['Google', o.g, o.gC, '/ 5', 'var(--pac)'], ['Booking.com', o.b, o.bC, '/ 10', 'var(--cact)'], ['Expedia', o.e, o.eC, '/ 10', 'var(--sand-dk)']].map(function (x) {
-    return '<div class="kpi"><div class="kl">' + x[0] + '</div><div class="oscore" style="color:' + x[4] + '">' + (x[1] ? (+x[1]).toFixed(1) : '—') + '</div><div class="km">' + x[3] + (x[2] ? ' · ' + num(x[2]) + ' reviews' : '') + '</div></div>';
-  }).join('');
-  $('pg').innerHTML = (m.pipeline || []).map(function (p) {
-    var n = parseInt(p.prob) || 0;
-    return '<div class="pcard"><div><div class="b" style="font-size:.8rem">' + esc(p.name) + '</div><div class="sm">' + esc(p.type) + '</div></div><div class="prob ' + (n >= 75 ? 'ph' : n >= 50 ? 'pm' : 'pl') + '">' + (n ? n + '%' : '—') + '</div></div>';
-  }).join('') || '<div class="empty" style="grid-column:1/-1">No pipeline yet</div>';
-  $('vip-b').innerHTML = (m.vips || []).map(function (v) {
-    return '<tr><td class="b">' + esc(v.name) + '</td><td>' + esc(v.room) + '</td><td>' + esc(v.dates) + '</td><td class="sm">' + esc(v.notes) + '</td></tr>';
-  }).join('') || '<tr><td colspan="4" class="empty">No VIPs</td></tr>';
-  $('mlist').innerHTML = (m.maint || []).map(function (r) {
-    return '<div class="mrow"><div class="mdot" style="background:' + (r.done ? 'var(--cact)' : 'var(--sand-dk)') + '"></div><div style="flex:1">' + esc(r.text) + '<div class="sm">' + esc(r.area) + '</div></div><span class="kd ' + (r.done ? 'pos' : 'neu') + '">' + (r.done ? 'Done' : 'Pending') + '</span></div>';
-  }).join('') || '<div class="empty">No items</div>';
-  ['ota', 'pipeline', 'vips', 'maint'].forEach(upd);
-}
-
-/* ===== EDITOR ===== */
-var SCHEMA = {
-  ota: { title: 'OTA scores', single: true, f: [['g', 'Google (/5)', 'n'], ['gC', 'Google reviews', 'n'], ['b', 'Booking (/10)', 'n'], ['bC', 'Booking reviews', 'n'], ['e', 'Expedia (/10)', 'n'], ['eC', 'Expedia reviews', 'n']] },
-  pipeline: { title: 'Sales pipeline', f: [['name', 'Client / Event'], ['type', 'Type · rooms'], ['prob', 'Probability %', 'n']] },
-  vips: { title: 'VIPs', f: [['name', 'Guest'], ['room', 'Room'], ['dates', 'Stay'], ['notes', 'Notes']] },
-  maint: { title: 'Maintenance', f: [['text', 'Description'], ['area', 'Area'], ['done', 'Done', 'c']] }
-};
-function inp(f, v) {
-  if (f[2] === 'c') return '<input type="checkbox" data-k="' + f[0] + '"' + (v ? ' checked' : '') + '>';
-  return '<input type="' + (f[2] === 'n' ? 'number' : 'text') + '" step="any" data-k="' + f[0] + '" value="' + esc(v == null ? '' : v) + '">';
-}
-function openEdit(sec) {
-  EDIT = sec; var s = SCHEMA[sec], data = DATA.manual[sec];
-  $('m-title').textContent = 'Edit · ' + s.title; $('m-add').style.display = s.single ? 'none' : '';
-  if (s.single) {
-    $('m-body').innerHTML = '<table style="width:100%">' + s.f.map(function (f) { return '<tr><th>' + f[1] + '</th><td>' + inp(f, (data || {})[f[0]]) + '</td></tr>'; }).join('') + '</table>';
-  } else {
-    $('m-body').innerHTML = '<table style="width:100%"><thead><tr>' + s.f.map(function (f) { return '<th>' + f[1] + '</th>'; }).join('') + '<th></th></tr></thead><tbody id="m-rows"></tbody></table>';
-    (data || []).forEach(addRow); if (!(data || []).length) addRow();
-  }
-  $('modal').classList.add('on');
-}
-function addRow(v) {
-  var s = SCHEMA[EDIT], tr = document.createElement('tr');
-  tr.innerHTML = s.f.map(function (f) { return '<td>' + inp(f, v && v[f[0]]) + '</td>'; }).join('') + '<td><button class="x" onclick="this.closest(\'tr\').remove()">×</button></td>';
-  $('m-rows').appendChild(tr);
-}
-function readInputs(scope) {
-  var o = {}, any = false;
-  scope.querySelectorAll('[data-k]').forEach(function (i) { var v = i.type === 'checkbox' ? i.checked : i.value.trim(); o[i.dataset.k] = v; if (v && i.type !== 'checkbox') any = true; });
-  return any ? o : null;
-}
-function closeEdit() { $('modal').classList.remove('on'); EDIT = null; }
-function saveEdit() {
-  var data = SCHEMA[EDIT].single ? readInputs($('m-body')) || {} : [].map.call($('m-rows').children, readInputs).filter(Boolean);
-  $('m-save').textContent = 'Saving…';
-  var sec = EDIT;
-  api('save', { section: sec, data: data }).then(function (j) { DATA.manual[sec] = data; DATA.manual.updated[sec] = j.updated; renderManual(); closeEdit(); })
-    .catch(function (e) { alert(e.message); }).finally(function () { $('m-save').textContent = 'Save'; });
-}
-
-/* ===== OPENTABLE UPLOAD ===== */
-function parseCSV(t) {
-  var rows = [], row = [], cur = '', q = false;
-  for (var i = 0; i < t.length; i++) {
-    var ch = t[i];
-    if (q) { if (ch === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
-    else if (ch === '"') q = true;
-    else if (ch === ',') { row.push(cur.trim()); cur = ''; }
-    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && t[i + 1] === '\n') i++; row.push(cur.trim()); rows.push(row); row = []; cur = ''; }
-    else cur += ch;
-  }
-  if (cur || row.length) { row.push(cur.trim()); rows.push(row); }
-  return rows;
-}
-function uploadOT(input) {
-  var file = input.files[0]; if (!file) return;
-  var fr = new FileReader();
-  fr.onload = function () {
-    var rows = parseCSV(fr.result), h = (rows[0] || []).map(function (x) { return x.toLowerCase(); });
-    var col = function (names) { for (var i = 0; i < names.length; i++) { var k = h.indexOf(names[i]); if (k >= 0) return k; } return -1; };
-    var C = { f: col(['fecha la de visita', 'fecha de visita', 'fecha', 'visit date']), h: col(['hora la de visita', 'hora de visita', 'hora', 'visit time']),
-      n: col(['nombre del comensal', 'nombre', 'guest name']), s: col(['tamaño', 'tamano', 'party size', 'size']), src: col(['fuente', 'source']), e: col(['etiquetas de la reserva', 'etiquetas de reserva', 'etiquetas', 'tags']) };
-    if (C.f < 0 || C.n < 0) { alert('Could not find Date / Guest columns in this file.'); return; }
-    var out = rows.slice(1).map(function (r) {
-      var f = r[C.f] || '', m = f.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-      var iso = /^\d{4}-\d{2}-\d{2}/.test(f) ? f.slice(0, 10) : m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : '';
-      return { fecha: iso, hora: r[C.h] || '', nombre: r[C.n] || '', size: parseInt(r[C.s]) || 0, fuente: r[C.src] || '', etiqueta: C.e >= 0 ? r[C.e] || '' : '' };
-    }).filter(function (r) { return r.fecha && r.nombre; });
-    api('opentable', { rows: out }).then(function (j) { alert(j.added + ' new reservations loaded (' + j.skipped + ' already existed).'); load(false); })
-      .catch(function (e) { alert(e.message); });
-    input.value = '';
-  };
-  fr.readAsText(file);
-}
-
-/* ===== COMMENTS ===== */
-function initComments() {
-  var c = DATA.comments || [], keys = {}, areas = {};
-  c.forEach(function (r) { if (r.d) keys[r.d.slice(0, 7)] = 1; if (r.area) areas[r.area] = 1; });
-  var cur = DATA.week.end.slice(0, 7);
-  $('f-mes').innerHTML = '<option value="">All months</option>' + Object.keys(keys).sort().reverse().map(function (k) {
-    return '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + MO[+k.slice(5) - 1] + ' ' + k.slice(0, 4) + '</option>'; }).join('');
-  $('f-area').innerHTML = '<option value="">All</option>' + Object.keys(areas).sort().map(function (a) { return '<option>' + esc(a) + '</option>'; }).join('');
-  renderComments();
-}
-function renderComments() {
-  var mes = $('f-mes').value, sent = $('f-sent').value, area = $('f-area').value;
-  var f = (DATA.comments || []).filter(function (r) {
-    return (!mes || (r.d || '').slice(0, 7) === mes) && (!sent || r.sent === sent) && (!area || r.area === area);
-  });
-  var sc = f.filter(function (r) { return r.score > 0; });
-  $('c-n').textContent = f.length;
-  $('c-s').textContent = sc.length ? (sc.reduce(function (s, r) { return s + r.score; }, 0) / sc.length).toFixed(1) + ' / 8' : '—';
-  $('c-r').textContent = f.length ? Math.round(f.filter(function (r) { return r.rec; }).length / (sc.length || 1) * 100) + '%' : '—';   // solo encuestas contestadas (con score)
-  $('c-p').textContent = f.filter(function (r) { return r.sent === 'Positivo'; }).length;
-  $('c-ng').textContent = f.filter(function (r) { return r.sent === 'Negativo'; }).length;
-  $('com-lbl').textContent = f.length + ' response' + (f.length !== 1 ? 's' : '');
-  $('com-list').innerHTML = f.slice().reverse().map(function (r) {
-    var col = r.score >= 7 ? 'var(--pac-dk)' : r.score >= 5 ? 'var(--sand-dk)' : 'var(--neg)';
-    return '<div class="com"><div class="com-top"><div><div class="com-g">' + esc(r.nombre) + '</div><div class="com-m">' + esc(r.fecha) + (r.hab ? ' · Room ' + esc(r.hab) : '') + (r.rec ? ' · ✓ Would recommend' : '') + '</div></div><div>' +
-      (r.score ? '<b style="font-family:var(--serif);color:' + col + '">' + r.score + '</b><span class="sm">/8</span>' : '') + '<span class="tag ' + esc(r.sent) + '">' + esc(r.sent) + '</span>' + (r.area ? '<span class="tag">' + esc(r.area) + '</span>' : '') + '</div></div>' +
-      (r.txt ? '<div class="com-t">“' + esc(r.txt) + '”</div>' : '<div class="sm">No written comment</div>') + (r.collab ? '<div class="sm" style="color:var(--sand-dk)!important;margin-top:6px">⭐ ' + esc(r.collab) + '</div>' : '') + '</div>';
-  }).join('') || '<div class="empty">No comments with these filters</div>';
+  document.getElementById('footNote').textContent = nota;
 }
 </script>
 </body>
