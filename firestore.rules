@@ -28,5 +28,16 @@ service cloud.firestore {
       allow read: if false;
       allow write: if false;
     }
+    // Incidencias (nómina): a diferencia de config/schedules/occupancy,
+    // esto NO es público — ni siquiera de lectura. Es información de
+    // asistencia/nómina, más sensible que un horario. Solo administración
+    // la ve, y solo a través de las Cloud Functions (getIncidenciasPeriodo
+    // / saveIncidenciaRegistro / cerrarPeriodoIncidencias /
+    // listIncidenciasPeriodos), que son las que verifican el scope de
+    // quien pregunta antes de responder.
+    match /incidencias/{doc=**} {
+      allow read: if false;
+      allow write: if false;
+    }
   }
 }

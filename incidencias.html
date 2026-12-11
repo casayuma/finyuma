@@ -1,0 +1,497 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Incidencias · Casa Yuma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EFF5F1; --surface:#FFFFFF; --surface-alt:#E3ECE6;
+    --ink:#16302B; --ink-soft:#52655F; --ink-faint:#84958E;
+    --accent:#C97F1E; --accent-ink:#4A3009; --accent-soft:#F3E3C9;
+    --teal:#1F6F63; --rose:#B5504A;
+    --border:#D7DED2; --border-strong:#C1CBC3;
+    --shadow:0 1px 2px rgba(22,48,43,.07), 0 10px 28px -14px rgba(22,48,43,.24);
+    --radius-s:8px; --radius-m:14px; --radius-l:22px;
+    --font-display:'Fraunces',Georgia,'Times New Roman',serif;
+    --font-body:'Work Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+    --font-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#0F1E1A; --surface:#16302B; --surface-alt:#1C3830;
+      --ink:#F1EEE3; --ink-soft:#AEBDB6; --ink-faint:#6F857D;
+      --accent:#E3A23D; --accent-ink:#2A1B04; --accent-soft:#3A2E15;
+      --teal:#4FA593; --rose:#E08278;
+      --border:#2C463F; --border-strong:#3B584F;
+      --shadow:0 1px 2px rgba(0,0,0,.35), 0 10px 28px -14px rgba(0,0,0,.55);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0F1E1A; --surface:#16302B; --surface-alt:#1C3830;
+    --ink:#F1EEE3; --ink-soft:#AEBDB6; --ink-faint:#6F857D;
+    --accent:#E3A23D; --accent-ink:#2A1B04; --accent-soft:#3A2E15;
+    --teal:#4FA593; --rose:#E08278;
+    --border:#2C463F; --border-strong:#3B584F;
+    --shadow:0 1px 2px rgba(0,0,0,.35), 0 10px 28px -14px rgba(0,0,0,.55);
+  }
+  *{box-sizing:border-box;}
+  body{background:var(--bg);color:var(--ink);font-family:var(--font-body);padding-inline:20px;padding-block:28px 60px;min-height:100dvh;}
+  .wrap{max-width:1180px;margin-inline:auto;}
+  h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0;}
+  button{font-family:inherit;cursor:pointer;}
+  a{color:inherit;}
+  [hidden]{display:none!important;}
+  ::selection{background:var(--accent-soft);color:var(--accent-ink);}
+
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap;}
+  .brand{display:flex;align-items:baseline;gap:10px;}
+  .brand .mark{font-family:var(--font-display);font-weight:600;font-size:1.3rem;}
+  .brand .sub{font-family:var(--font-mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);}
+  .topbar-right{display:flex;align-items:center;gap:10px;}
+  .pill{background:var(--surface-alt);border-radius:999px;padding:6px 14px;font-size:.85rem;}
+  .btn{border:1px solid var(--border-strong);background:var(--surface);color:var(--ink);border-radius:var(--radius-s);padding:8px 14px;font-size:.85rem;font-weight:600;}
+  .btn:hover{border-color:var(--teal);}
+  .btn.primary{background:var(--teal);color:#fff;border-color:var(--teal);}
+  .btn.primary:hover{opacity:.92;}
+  .btn.danger{background:var(--rose);color:#fff;border-color:var(--rose);}
+  .btn.ghost{background:transparent;}
+  .btn:disabled{opacity:.45;cursor:not-allowed;}
+  .back-link{font-size:.8rem;color:var(--ink-faint);text-decoration:none;}
+  .back-link:hover{color:var(--ink);}
+
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-l);padding:22px 24px;box-shadow:var(--shadow);margin-bottom:20px;}
+  .intro{color:var(--ink-soft);font-size:.92rem;line-height:1.5;max-width:70ch;margin-bottom:0;}
+
+  .controls{display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin-top:18px;}
+  .fld{display:flex;flex-direction:column;gap:5px;}
+  .fld label{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-faint);font-weight:600;}
+  select,input[type=text],input[type=number]{font-family:inherit;border:1px solid var(--border-strong);border-radius:var(--radius-s);padding:8px 10px;background:var(--surface);color:var(--ink);font-size:.9rem;}
+  .qsel{display:flex;border:1px solid var(--border-strong);border-radius:var(--radius-s);overflow:hidden;}
+  .qsel button{border:none;background:var(--surface);color:var(--ink);padding:8px 14px;font-size:.85rem;font-weight:600;}
+  .qsel button.on{background:var(--teal);color:#fff;}
+
+  .history{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;}
+  .chip{border:1px solid var(--border-strong);background:var(--surface-alt);border-radius:999px;padding:5px 12px;font-size:.78rem;font-family:var(--font-mono);}
+  .chip.current{background:var(--teal);color:#fff;border-color:var(--teal);}
+  .chip.cerrado::after{content:" 🔒";}
+
+  .status-row{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px;}
+  .badge{font-size:.75rem;font-weight:700;padding:4px 10px;border-radius:999px;}
+  .badge.open{background:var(--accent-soft);color:var(--accent-ink);}
+  .badge.closed{background:var(--surface-alt);color:var(--ink-soft);}
+  .save-indicator{font-size:.78rem;color:var(--ink-faint);font-family:var(--font-mono);}
+
+  table{width:100%;border-collapse:collapse;font-size:.84rem;}
+  th,td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap;}
+  th{font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-faint);font-weight:700;text-align:right;}
+  th.lcol,td.lcol{text-align:left;}
+  td.lcol .nombre{font-weight:600;}
+  td.lcol .clave{font-family:var(--font-mono);font-size:.72rem;color:var(--ink-faint);}
+  tbody tr:hover{background:var(--surface-alt);}
+  td input[type=number]{width:56px;text-align:right;padding:5px 6px;}
+  td input[type=text]{width:140px;text-align:left;padding:5px 6px;}
+  td.computed{font-family:var(--font-mono);color:var(--ink-soft);}
+  tfoot td{font-weight:700;border-top:2px solid var(--border-strong);border-bottom:none;}
+  .auto-col{background:var(--accent-soft);}
+  :root[data-theme="dark"] .auto-col, @media (prefers-color-scheme:dark){.auto-col{background:var(--accent-soft);}}
+  .table-wrap{overflow-x:auto;}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.76rem;color:var(--ink-faint);margin-top:14px;}
+  .legend .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle;}
+
+  .gate-shell{min-height:70vh;display:flex;align-items:center;justify-content:center;}
+  .gate-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-l);box-shadow:var(--shadow);padding:30px 28px;max-width:360px;width:100%;}
+  .gate-brand{display:flex;flex-direction:column;gap:2px;margin-bottom:10px;}
+  .gate-brand .mark{font-family:var(--font-display);font-weight:600;font-size:1.3rem;}
+  .gate-brand .sub{font-family:var(--font-mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);}
+  .gate-tag{color:var(--ink-soft);font-size:.86rem;margin:0 0 16px;}
+  .gate-fld{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;}
+  .gate-fld label{font-size:.78rem;color:var(--ink-faint);}
+  .gate-fld select,.gate-fld input{width:100%;}
+  .gate-pin{letter-spacing:.3em;font-family:var(--font-mono);text-align:center;}
+  .gate-btn{width:100%;border:none;border-radius:var(--radius-s);padding:10px;font-weight:700;font-size:.9rem;margin-bottom:8px;background:var(--teal);color:#fff;}
+  .gate-btn.ghost{background:transparent;color:var(--ink-soft);font-weight:600;}
+  .gate-err{color:var(--rose);font-size:.82rem;min-height:1.2em;}
+  .gate-info{color:var(--ink-faint);font-size:.82rem;}
+  .empty-state{color:var(--ink-faint);font-size:.9rem;padding:30px 0;text-align:center;}
+</style>
+</head><body>
+<div class="wrap" id="app"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js";
+import { getFirestore, doc, onSnapshot, connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
+import { getFunctions, httpsCallable, connectFunctionsEmulator } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-functions.js";
+
+var firebaseConfig = {
+  apiKey: "AIzaSyCgq_mr3XN-CkF_j81LON4DB8MvShhul18",
+  authDomain: "casa-yuma.firebaseapp.com",
+  projectId: "casa-yuma",
+  storageBucket: "casa-yuma.firebasestorage.app",
+  messagingSenderId: "939297040370",
+  appId: "1:939297040370:web:ec7413c53eb22031022d6b"
+};
+var fbApp = initializeApp(firebaseConfig);
+var db = getFirestore(fbApp);
+var fns = getFunctions(fbApp);
+if (location.hostname === "localhost" || location.hostname === "127.0.0.1"){
+  try { connectFirestoreEmulator(db, "localhost", 8080); connectFunctionsEmulator(fns, "localhost", 5001); } catch(e){}
+}
+var _call = {
+  loginStart: httpsCallable(fns, "loginStart"),
+  loginSubmit: httpsCallable(fns, "loginSubmit"),
+  getPeriodo: httpsCallable(fns, "getIncidenciasPeriodo"),
+  saveRegistro: httpsCallable(fns, "saveIncidenciaRegistro"),
+  cerrarPeriodo: httpsCallable(fns, "cerrarPeriodoIncidencias"),
+  listPeriodos: httpsCallable(fns, "listIncidenciasPeriodos"),
+};
+function callFn(name, payload){ return _call[name](payload).then(function(r){ return r.data; }); }
+
+(function(){
+"use strict";
+
+var ADMIN_CLAVES = ["CY001"]; // misma lista que ADMIN_CLAVES en horarios.html / functions/departments.js
+var SLUGS = ["administracion","restaurante","cocina","mantenimiento","amadellaves","recepcion"];
+var DEPT_NAMES = {administracion:"Administración",restaurante:"Restaurante",cocina:"Cocina",mantenimiento:"Mantenimiento",amadellaves:"Ama de Llaves",recepcion:"Recepción"};
+var MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+var CAMPOS_MANUALES = [["df","DF"],["dt","DT"],["he","HE"],["pd","PD"],["agui","AGUI"]];
+var CAMPOS_AUTO = [["faltas","Faltas"],["psg","PSG"],["incEgRt","INC"],["vac","VAC"]];
+
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function todayYM(){ var d=new Date(); return {anio:d.getFullYear(), mes:d.getMonth()+1, quincena: d.getDate()<=15 ? "Q1":"Q2"}; }
+
+var DEPARTMENTS = {};
+var ADMIN_USERS = [];
+function computeAdminUsersClient(){
+  var users = [];
+  SLUGS.forEach(function(slug){
+    var d = DEPARTMENTS[slug]; if(!d) return;
+    var rows = d.groups ? d.groups.reduce(function(a,g){ return a.concat(g.employees||[]); },[]) : (d.employees||[]);
+    rows.forEach(function(e){
+      if (e.clave.indexOf("VAC-")===0) return;
+      if (ADMIN_CLAVES.indexOf(e.clave) !== -1) users.push({clave:e.clave, nombre:e.nombre});
+    });
+  });
+  users.sort(function(a,b){ return a.nombre.localeCompare(b.nombre,"es"); });
+  return users;
+}
+
+var SESSION = null;
+try { var raw = localStorage.getItem("byt_session"); if (raw) SESSION = JSON.parse(raw); } catch(e){}
+
+var gateStep = 1, gatePending = null;
+var todY = todayYM();
+var sel = { anio: todY.anio, mes: todY.mes, quincena: todY.quincena, slug: "todos" };
+var periodo = null;        // última respuesta de getIncidenciasPeriodo
+var periodosHistorial = [];
+var loading = false;
+var loadError = "";
+var saveStatus = "";       // "" | "guardando" | "guardado" | "error"
+var saveTimers = {};       // clave -> timeout id (debounce por fila)
+
+function enterAppFor(session){
+  SESSION = session;
+  try { localStorage.setItem("byt_session", JSON.stringify(SESSION)); } catch(e){}
+  cargarHistorial();
+  cargarPeriodo();
+  render();
+}
+function logout(){
+  try { localStorage.removeItem("byt_session"); } catch(e){}
+  SESSION = null; gateStep = 1; gatePending = null; periodo = null; render();
+}
+
+async function gateContinue(){
+  var selEl = document.getElementById("gateUserSel");
+  var clave = selEl.value;
+  var err = document.getElementById("gateErr"), info = document.getElementById("gateInfo");
+  err.textContent=""; info.textContent="Verificando…";
+  var res;
+  try { res = await callFn("loginStart", {clave:clave}); }
+  catch(e){ info.textContent=""; err.textContent="No se pudo verificar. Intenta de nuevo."; return; }
+  if (!res || !res.ok){ info.textContent=""; err.textContent=(res&&res.error)||"No se pudo verificar."; return; }
+  if (res.scope !== "all"){ info.textContent=""; err.textContent="Esta vista es solo para administración."; return; }
+  gatePending = {clave:res.clave, nombre:res.nombre, scope:res.scope, tienePin:res.tienePin};
+  info.textContent=""; gateStep=2; render();
+}
+async function gatePinSubmit(){
+  var pinEl = document.getElementById("gatePin");
+  var pin = pinEl.value.trim();
+  var err = document.getElementById("gateErr"); err.textContent="";
+  if (!/^\d{4,6}$/.test(pin)){ err.textContent="El PIN debe ser de 4 a 6 dígitos."; return; }
+  var pin2 = null;
+  if (!gatePending.tienePin){
+    pin2 = document.getElementById("gatePin2").value.trim();
+    if (pin !== pin2){ err.textContent="Los PIN no coinciden."; return; }
+  }
+  var res;
+  try { res = await callFn("loginSubmit", {clave:gatePending.clave, pin:pin, pin2:pin2}); }
+  catch(e){ err.textContent="No se pudo conectar. Intenta de nuevo."; return; }
+  if (!res || !res.ok){ err.textContent=(res&&res.error)||"No se pudo iniciar sesión."; return; }
+  enterAppFor(res.session);
+}
+
+async function cargarHistorial(){
+  try {
+    var res = await callFn("listPeriodos", {clave: SESSION.clave});
+    if (res && res.ok) periodosHistorial = res.periodos;
+  } catch(e){}
+  render();
+}
+
+async function cargarPeriodo(){
+  loading = true; loadError=""; render();
+  try {
+    var res = await callFn("getPeriodo", {clave:SESSION.clave, anio:sel.anio, mes:sel.mes, quincena:sel.quincena, slug:sel.slug});
+    if (!res || !res.ok){ loadError = (res&&res.error)||"No se pudo cargar."; periodo=null; }
+    else { periodo = res; }
+  } catch(e){ loadError = "No se pudo conectar con el servidor."; periodo=null; }
+  loading=false; render();
+}
+
+function cambiarSel(patch){
+  Object.assign(sel, patch);
+  cargarPeriodo();
+}
+
+function guardarFila(clave){
+  var tr = document.querySelector('tr[data-row="'+clave+'"]');
+  if (!tr) return;
+  var campos = {};
+  CAMPOS_MANUALES.forEach(function(c){
+    var inp = tr.querySelector('[data-f="'+c[0]+'"]');
+    campos[c[0]] = inp ? (parseFloat(inp.value)||0) : 0;
+  });
+  var obsInp = tr.querySelector('[data-f="observaciones"]');
+  campos.observaciones = obsInp ? obsInp.value : "";
+  saveStatus = "guardando"; paintSaveIndicator();
+  callFn("saveRegistro", {clave:SESSION.clave, periodoId:periodo.periodoId, registroClave:clave, campos:campos})
+    .then(function(res){
+      if (!res || !res.ok){ saveStatus="error"; paintSaveIndicator(); return; }
+      var row = periodo.rows.find(function(r){ return r.clave===clave; });
+      if (row){
+        row.df=campos.df; row.dt=campos.dt; row.he=campos.he; row.pd=campos.pd; row.agui=campos.agui;
+        row.observaciones = campos.observaciones;
+        row.diasTrabajados = periodo.diasPeriodo - row.faltas - row.psg - row.incEgRt - row.vac;
+        var dtCell = tr.querySelector('[data-calc="diasTrabajados"]');
+        if (dtCell) dtCell.textContent = row.diasTrabajados;
+      }
+      saveStatus="guardado"; paintSaveIndicator();
+    })
+    .catch(function(){ saveStatus="error"; paintSaveIndicator(); });
+}
+function scheduleGuardar(clave){
+  if (saveTimers[clave]) clearTimeout(saveTimers[clave]);
+  saveTimers[clave] = setTimeout(function(){ guardarFila(clave); }, 700);
+}
+function paintSaveIndicator(){
+  var el = document.getElementById("saveIndicator");
+  if (!el) return;
+  el.textContent = saveStatus==="guardando" ? "Guardando…" : saveStatus==="guardado" ? "Guardado ✓" : saveStatus==="error" ? "Error al guardar" : "";
+}
+
+async function toggleCerrado(){
+  if (!periodo) return;
+  var nuevo = !periodo.cerrado;
+  if (nuevo && !confirm("¿Cerrar este periodo? Los conteos quedarán congelados (ya no se volverán a leer de Horarios) — úsalo cuando la nómina de esta quincena ya esté pagada.")) return;
+  var res = await callFn("cerrarPeriodo", {clave:SESSION.clave, periodoId:periodo.periodoId, cerrado:nuevo});
+  if (res && res.ok){ cargarHistorial(); cargarPeriodo(); }
+}
+
+function exportarCSV(){
+  if (!periodo || !periodo.rows.length) return;
+  var cols = ["Clave","Nombre","Puesto"];
+  if (sel.slug==="todos") cols.push("Departamento");
+  cols.push("Días Periodo","Faltas","PSG","INC","VAC","Días Trabajados","DF","DT","HE","PD","AGUI","Observaciones");
+  var lines = [cols.join(",")];
+  function q(v){ v=String(v==null?"":v); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
+  periodo.rows.forEach(function(r){
+    var row = [r.clave,r.nombre,r.puesto];
+    if (sel.slug==="todos") row.push(r.deptoNombre);
+    row.push(periodo.diasPeriodo,r.faltas,r.psg,r.incEgRt,r.vac,r.diasTrabajados,r.df,r.dt,r.he,r.pd,r.agui,r.observaciones);
+    lines.push(row.map(q).join(","));
+  });
+  var blob = new Blob(["﻿"+lines.join("\r\n")], {type:"text/csv;charset=utf-8"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "incidencias_"+periodo.periodoId+"_"+sel.slug+".csv";
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ================= render ================= */
+
+function renderGate(){
+  var body;
+  if (gateStep===1){
+    if (!ADMIN_USERS.length){
+      return '<div class="gate-shell"><div class="gate-card"><div class="gate-brand"><span class="mark">Incidencias</span><span class="sub">Casa Yuma</span></div><p class="gate-tag">Cargando…</p></div></div>';
+    }
+    var opts = ADMIN_USERS.map(function(u){ return '<option value="'+esc(u.clave)+'">'+esc(u.nombre)+'</option>'; }).join("");
+    body = '<div class="gate-fld"><label for="gateUserSel">Administración</label><select id="gateUserSel">'+opts+'</select></div>'+
+      '<button type="button" class="gate-btn" data-gate-continue="1">Continuar</button>'+
+      '<div class="gate-err" id="gateErr"></div><div class="gate-info" id="gateInfo"></div>';
+  } else {
+    var first = (gatePending.nombre||"").split(" ")[0];
+    body = '<div class="gate-fld"><label>'+(gatePending.tienePin?"Tu PIN · "+esc(first):"Crea tu PIN · "+esc(first))+'</label>'+
+      '<input id="gatePin" class="gate-pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" autocomplete="off"></div>'+
+      (gatePending.tienePin?'':'<div class="gate-fld"><label>Confirma tu PIN</label><input id="gatePin2" class="gate-pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" autocomplete="off"></div>')+
+      '<button type="button" class="gate-btn" data-gate-submit="1">'+(gatePending.tienePin?"Entrar":"Crear PIN y entrar")+'</button>'+
+      '<button type="button" class="gate-btn ghost" data-gate-back="1">← Cambiar</button>'+
+      '<div class="gate-err" id="gateErr"></div><div class="gate-info" id="gateInfo"></div>';
+  }
+  return '<div class="gate-shell"><div class="gate-card">'+
+    '<div class="gate-brand"><span class="mark">Incidencias</span><span class="sub">Casa Yuma</span></div>'+
+    '<p class="gate-tag">Solo administración. Usa tu mismo PIN de Horarios si ya tienes uno.</p>'+
+    body+'</div></div>';
+}
+
+function renderTopbar(){
+  return '<div class="topbar"><div class="brand"><span class="mark">Incidencias</span><span class="sub">Casa Yuma</span></div>'+
+    '<div class="topbar-right"><a class="back-link" href="horarios.html">← Horarios</a>'+
+    '<span class="pill">'+esc(SESSION.nombre)+'</span>'+
+    '<button type="button" class="btn ghost" data-logout="1">Salir</button></div></div>';
+}
+
+function renderControls(){
+  var anios = []; for (var y=todY.anio-1; y<=todY.anio+1; y++) anios.push(y);
+  var aniosHtml = anios.map(function(y){ return '<option value="'+y+'" '+(y===sel.anio?'selected':'')+'>'+y+'</option>'; }).join("");
+  var mesesHtml = MESES.map(function(m,i){ return '<option value="'+(i+1)+'" '+((i+1)===sel.mes?'selected':'')+'>'+m+'</option>'; }).join("");
+  var slugOpts = '<option value="todos" '+(sel.slug==="todos"?"selected":"")+'>Todos los departamentos</option>'+
+    SLUGS.map(function(s){ return '<option value="'+s+'" '+(sel.slug===s?"selected":"")+'>'+DEPT_NAMES[s]+'</option>'; }).join("");
+  return '<div class="controls">'+
+    '<div class="fld"><label>Año</label><select id="selAnio">'+aniosHtml+'</select></div>'+
+    '<div class="fld"><label>Mes</label><select id="selMes">'+mesesHtml+'</select></div>'+
+    '<div class="fld"><label>Quincena</label><div class="qsel"><button type="button" data-q="Q1" class="'+(sel.quincena==="Q1"?"on":"")+'">1–15</button><button type="button" data-q="Q2" class="'+(sel.quincena==="Q2"?"on":"")+'">16–fin</button></div></div>'+
+    '<div class="fld"><label>Departamento</label><select id="selSlug">'+slugOpts+'</select></div>'+
+    '</div>';
+}
+
+function renderHistorial(){
+  if (!periodosHistorial.length) return "";
+  var chips = periodosHistorial.map(function(p){
+    var isCurrent = periodo && p.periodoId===periodo.periodoId;
+    return '<button type="button" class="chip'+(isCurrent?" current":"")+(p.cerrado?" cerrado":"")+'" data-jump="'+p.periodoId+'">'+p.periodoId+'</button>';
+  }).join("");
+  return '<div class="history">'+chips+'</div>';
+}
+
+function renderTabla(){
+  if (loading) return '<div class="empty-state">Cargando…</div>';
+  if (loadError) return '<div class="empty-state">'+esc(loadError)+'</div>';
+  if (!periodo || !periodo.rows.length) return '<div class="empty-state">No hay colaboradores para este departamento.</div>';
+  var showDepto = sel.slug === "todos";
+  var cols = ['<th class="lcol">Colaborador</th>'];
+  if (showDepto) cols.push('<th class="lcol">Depto</th>');
+  CAMPOS_AUTO.forEach(function(c){ cols.push('<th class="auto-col">'+c[1]+'</th>'); });
+  cols.push('<th>Días Trab.</th>');
+  CAMPOS_MANUALES.forEach(function(c){ cols.push('<th>'+c[1]+'</th>'); });
+  cols.push('<th class="lcol">Observaciones</th>');
+
+  var editable = !periodo.cerrado;
+  var rows = periodo.rows.map(function(r){
+    var tds = '<td class="lcol"><div class="nombre">'+esc(r.nombre)+'</div><div class="clave">'+esc(r.clave)+' · '+esc(r.puesto)+'</div></td>';
+    if (showDepto) tds += '<td class="lcol">'+esc(r.deptoNombre)+'</td>';
+    CAMPOS_AUTO.forEach(function(c){ tds += '<td class="auto-col computed">'+r[c[0]]+'</td>'; });
+    tds += '<td class="computed" data-calc="diasTrabajados">'+r.diasTrabajados+'</td>';
+    CAMPOS_MANUALES.forEach(function(c){
+      tds += '<td><input type="number" min="0" step="1" data-f="'+c[0]+'" value="'+(r[c[0]]||0)+'" '+(editable?'':'disabled')+'></td>';
+    });
+    tds += '<td class="lcol"><input type="text" data-f="observaciones" value="'+esc(r.observaciones||"").replace(/"/g,'&quot;')+'" '+(editable?'':'disabled')+'></td>';
+    return '<tr data-row="'+r.clave+'">'+tds+'</tr>';
+  }).join("");
+
+  var totales = {};
+  CAMPOS_AUTO.concat([["diasTrabajados",""]]).concat(CAMPOS_MANUALES).forEach(function(c){
+    totales[c[0]] = periodo.rows.reduce(function(a,r){ return a + (r[c[0]]||0); }, 0);
+  });
+  var ftds = '<td class="lcol">TOTALES'+(showDepto?'</td><td>':'')+'</td>';
+  CAMPOS_AUTO.forEach(function(c){ ftds += '<td class="auto-col">'+totales[c[0]]+'</td>'; });
+  ftds += '<td>'+totales.diasTrabajados+'</td>';
+  CAMPOS_MANUALES.forEach(function(c){ ftds += '<td>'+totales[c[0]]+'</td>'; });
+  ftds += '<td></td>';
+
+  return '<div class="table-wrap"><table><thead><tr>'+cols.join("")+'</tr></thead>'+
+    '<tbody>'+rows+'</tbody><tfoot><tr>'+ftds+'</tr></tfoot></table></div>'+
+    '<div class="legend"><span><span class="sw" style="background:var(--accent-soft)"></span>Se calcula solo de Horarios (Faltas/PSG/INC/VAC) — para corregirlo, corrige el turno en Horarios.</span>'+
+    '<span>Días Trabajados = Días del periodo − Faltas − PSG − INC − VAC.</span>'+
+    '<span>Nota: una SUSPENSIÓN marcada en Horarios todavía no resta de Días Trabajados — pendiente para un siguiente paso.</span></div>';
+}
+
+function render(){
+  var app = document.getElementById("app");
+  if (!SESSION){ app.innerHTML = renderGate(); bindGateEvents(); return; }
+  var statusRow = '<div class="status-row">'+
+    '<div><span class="badge '+(periodo&&periodo.cerrado?"closed":"open")+'">'+(periodo&&periodo.cerrado?"Cerrado":"Abierto")+'</span> '+
+    (periodo ? '<strong>'+periodo.fechaInicio+' al '+periodo.fechaFin+'</strong> · '+periodo.diasPeriodo+' días' : '')+'</div>'+
+    '<div style="display:flex;gap:10px;align-items:center;">'+
+    '<span class="save-indicator" id="saveIndicator"></span>'+
+    '<button type="button" class="btn" data-export="1" '+(periodo&&periodo.rows.length?'':'disabled')+'>Exportar CSV</button>'+
+    '<button type="button" class="btn '+(periodo&&periodo.cerrado?'':'danger')+'" data-toggle-cerrado="1" '+(periodo?'':'disabled')+'>'+(periodo&&periodo.cerrado?"Reabrir periodo":"Cerrar periodo")+'</button>'+
+    '</div></div>';
+  app.innerHTML = renderTopbar()+
+    '<div class="panel"><p class="intro">Los conteos de Faltas, PSG, Incapacidad y Vacaciones se leen solos de lo que cada líder ya captura en Horarios — no hay que volver a escribirlos aquí. Lo demás (días festivo trabajado, descanso trabajado, horas extra, prima dominical, aguinaldo en días) se sigue anotando a mano por ahora; los montos en dinero quedan para un siguiente paso.</p>'+
+    renderControls()+renderHistorial()+'</div>'+
+    '<div class="panel">'+statusRow+renderTabla()+'</div>';
+  bindAppEvents();
+}
+
+function bindGateEvents(){
+  var app = document.getElementById("app");
+  app.onclick = function(e){
+    if (e.target.closest("[data-gate-continue]")) gateContinue();
+    else if (e.target.closest("[data-gate-submit]")) gatePinSubmit();
+    else if (e.target.closest("[data-gate-back]")){ gateStep=1; gatePending=null; render(); }
+  };
+}
+function bindAppEvents(){
+  var app = document.getElementById("app");
+  app.onclick = function(e){
+    if (e.target.closest("[data-logout]")) logout();
+    else if (e.target.closest("[data-export]")) exportarCSV();
+    else if (e.target.closest("[data-toggle-cerrado]")) toggleCerrado();
+    else if (e.target.closest("[data-q]")){ cambiarSel({quincena: e.target.getAttribute("data-q")}); }
+    else if (e.target.closest("[data-jump]")){
+      var pid = e.target.getAttribute("data-jump");
+      var m = pid.match(/^(\d+)-(\d+)-(Q[12])$/);
+      if (m) cambiarSel({anio:parseInt(m[1],10), mes:parseInt(m[2],10), quincena:m[3]});
+    }
+  };
+  app.onchange = function(e){
+    if (e.target.id==="selAnio") cambiarSel({anio:parseInt(e.target.value,10)});
+    else if (e.target.id==="selMes") cambiarSel({mes:parseInt(e.target.value,10)});
+    else if (e.target.id==="selSlug") cambiarSel({slug:e.target.value});
+    else if (e.target.hasAttribute("data-f")){
+      var tr = e.target.closest("tr[data-row]");
+      if (tr) scheduleGuardar(tr.getAttribute("data-row"));
+    }
+  };
+  app.oninput = function(e){
+    if (e.target.hasAttribute("data-f")){
+      var tr = e.target.closest("tr[data-row]");
+      if (tr) scheduleGuardar(tr.getAttribute("data-row"));
+    }
+  };
+}
+
+/* ================= arranque ================= */
+onSnapshot(doc(db,"config","departments"), function(snap){
+  DEPARTMENTS = snap.exists() ? snap.data() : {};
+  ADMIN_USERS = computeAdminUsersClient();
+  if (!SESSION) render();
+}, function(){});
+
+if (SESSION){
+  if (SESSION.scope !== "all"){
+    SESSION = null;
+    render();
+  } else {
+    cargarHistorial();
+    cargarPeriodo();
+    render();
+  }
+} else {
+  render();
+}
+
+})();
+</script>
+</body></html>

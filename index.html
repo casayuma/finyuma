@@ -146,12 +146,15 @@ const MODULES=[
    desc:'Horarios, bitácora de turnos y ocupación del hotel en vivo.',
    href:'horarios.html', levels:['superfull','full','lider']},
   {id:'incidencias', tag:'Nómina', title:'Incidencias', stripe:'inc',
-   desc:'Registro mensual de incidencias de nómina por colaborador (faltas, permisos, horas extra…).',
-   // Tiene su propio login (Google Sign-In / Firebase), separado del PIN de Finanzas — igual que
-   // Auditoría. Este nivel/deptosExtra solo controla si la tarjeta se ve habilitada aquí; el acceso
-   // real lo valida incidencias-casayuma.html contra su propia lista de usuarios (USUARIOS_INICIALES).
-   href:'incidencias-casayuma.html', levels:['superfull','full'],
-   deptosExtra:['Restaurante','Cocina','Mantenimiento','Ama de llaves','Recepción']},
+   desc:'Faltas, permisos, incapacidad y vacaciones por colaborador, ya derivadas de Horarios — solo para administración.',
+   // Vive en el mismo Firebase que Horarios (casa-yuma) y usa el mismo login
+   // por clave+PIN, restringido a quien tenga scope "all" (ver ADMIN_CLAVES
+   // en functions/departments.js). Ya NO es incidencias-casayuma.html (ese
+   // archivo y su proyecto Firebase aparte, incidencias-b8b3a, quedaron sin
+   // usar — se puede borrar más adelante, no tiene datos reales).
+   // Solo administración: por eso sin deptosExtra (antes los líderes de
+   // varios departamentos también la veían).
+   href:'incidencias.html', levels:['superfull','full']},
 ];
 
 // ————— Módulos anunciados pero aún sin HTML/backend — se configuran más adelante —————
