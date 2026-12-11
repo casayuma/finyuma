@@ -4,7 +4,7 @@
 // (ver .github/workflows/deploy.yml) lo sube solo.
 const SLUGS = ["administracion", "restaurante", "cocina", "mantenimiento", "amadellaves", "recepcion"];
 
-const ADMIN_CLAVES = ["CY001"]; // Manuel — ve y edita TODO.
+const ADMIN_CLAVES = ["CY001", "CY070"]; // Manuel y América — ven y editan TODO (incluye Incidencias/nómina).
 const LEADER_CLAVES = [
   "CY071", // José de Jesús Segoviano Farjas — Dir. de Alimentos y Bebidas (restaurante)
   "CY007", // Ricardo Ojeda Montuy — Gerente de A&B (restaurante)
