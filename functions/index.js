@@ -22,6 +22,9 @@ const { DEFAULT_DEPARTMENTS } = require("./seed");
 const { fetchNominaDepartments } = require("./nomina");
 const { fetchOccupancyFromSheet } = require("./dashboardSheet");
 const { mxTodayISO, addDaysISO, mondayOfISO } = require("./dates");
+const {
+  SLUGS: INC_SLUGS, n: incN, periodoRango, periodoId, weekStartsEnRango, deptRows: incDeptRows, esVacante, tallyAuto,
+} = require("./incidencias");
 
 initializeApp();
 const db = getFirestore();
@@ -176,13 +179,38 @@ exports.syncOcupacion = onSchedule(
 
     const updatedAt = new Date().toISOString();
     try {
+      const weekStarts = [];
+      for (let w = 0; w < totalWeeks; w++) weekStarts.push(addDaysISO(firstWeekStart, w * 7));
+
+      // "Dashboard" solo mantiene fresca una ventana corta de la hoja (ver
+      // dashboardSheet.js) — un día que ya pasó hace más de un par de días,
+      // o que todavía está lejos en el futuro, deja de traer capacidad ahí
+      // aunque SÍ se haya registrado correctamente antes. Por eso antes de
+      // escribir se lee lo que ya había guardado: un día sin dato fresco
+      // (hasData[i] === false) conserva su valor anterior en vez de
+      // pisarse con un 0% que no es real — así un lunes que ya pasó no se
+      // "vuelve" 0% de ocupación solo porque la hoja ya lo dejó de rastrear.
+      const existingSnaps = await Promise.all(
+        weekStarts.map((ws) => db.collection("occupancy").doc(ws).get())
+      );
+
       const writes = [];
+      let currentWeekPct = null;
       for (let w = 0; w < totalWeeks; w++) {
-        const weekStart = addDaysISO(firstWeekStart, w * 7);
+        const weekStart = weekStarts[w];
         const start = w * 7, end = start + 7;
+        const newPctWeek = m.pct.slice(start, end);
+        const hasDataWeek = m.hasData.slice(start, end);
+        const oldDoc = existingSnaps[w].exists ? existingSnaps[w].data() : null;
+        const oldPctWeek = (oldDoc && Array.isArray(oldDoc.pct)) ? oldDoc.pct : [];
+        const mergedPct = newPctWeek.map((v, i) => {
+          if (hasDataWeek[i]) return v; // dato fresco de la hoja — siempre gana
+          return oldPctWeek[i] != null ? oldPctWeek[i] : 0; // sin dato fresco — conserva lo que ya había
+        });
+        if (w === 0) currentWeekPct = mergedPct;
         writes.push(db.collection("occupancy").doc(weekStart).set({
           weekStart,
-          pct: m.pct.slice(start, end),
+          pct: mergedPct,
           // arrivals/departures ya no están disponibles leyendo de la hoja
           // de Dashboard (no trae detalle por huésped) — se omiten a
           // propósito; el dashboard ya sabe no dibujar las flechas ↑/↓
@@ -192,10 +220,159 @@ exports.syncOcupacion = onSchedule(
         }));
       }
       await Promise.all(writes);
+      logger.info("Ocupación actualizada (vía hoja Dashboard, con merge histórico) — " + totalWeeks + " semanas desde " + firstWeekStart + " — semana actual pct=[" + currentWeekPct.join(",") + "]");
     } catch (err) {
       logger.error("Error guardando ocupación en Firestore: " + err);
       return;
     }
-    logger.info("Ocupación actualizada (vía hoja Dashboard) — " + totalWeeks + " semanas desde " + firstWeekStart + " — semana actual pct=[" + m.pct.slice(0, 7).join(",") + "]");
   }
 );
+
+/* ================= Incidencias (V1 — solo conteos, sin nómina) =================
+ * Solo administración (users/{clave}.scope === "all") puede leer o escribir
+ * aquí — por eso NINGUNA de estas funciones se apoya en reglas de lectura
+ * pública como "schedules"; todas verifican el scope del clave recibido
+ * antes de tocar o devolver cualquier dato. Ver incidencias.js para la
+ * lógica de conteo (cómo se deriva cada campo de los horarios). */
+
+async function checkIncidenciasAdmin(clave) {
+  if (!clave) return null;
+  const snap = await db.collection("users").doc(clave).get();
+  if (!snap.exists) return null;
+  const rec = snap.data();
+  if (rec.scope !== "all") return null;
+  return rec;
+}
+
+exports.getIncidenciasPeriodo = onCall(async (request) => {
+  const data = request.data || {};
+  const admin = await checkIncidenciasAdmin(String(data.clave || ""));
+  if (!admin) return { ok: false, error: "No autorizado — esta vista es solo para administración." };
+
+  const anio = parseInt(data.anio, 10);
+  const mes = parseInt(data.mes, 10);
+  const quincena = data.quincena === "Q2" ? "Q2" : "Q1";
+  const slugSel = INC_SLUGS.indexOf(data.slug) !== -1 ? data.slug : "todos";
+  if (!anio || !mes || mes < 1 || mes > 12) return { ok: false, error: "Periodo inválido." };
+
+  const { fechaInicio, fechaFin, diasPeriodo } = periodoRango(anio, mes, quincena);
+  const pid = periodoId(anio, mes, quincena);
+  const slugs = slugSel === "todos" ? INC_SLUGS : [slugSel];
+
+  const periodoRef = db.collection("incidencias").doc(pid);
+  const periodoSnap = await periodoRef.get();
+  const periodoData = periodoSnap.exists ? periodoSnap.data() : null;
+  const cerrado = !!(periodoData && periodoData.cerrado);
+
+  const deptSnap = await db.collection("config").doc("departments").get();
+  const departments = deptSnap.exists ? deptSnap.data() : {};
+
+  const registrosSnap = await periodoRef.collection("registros").get();
+  const registrosByClave = {};
+  registrosSnap.forEach((d) => { registrosByClave[d.id] = d.data(); });
+
+  // Si el periodo ya está cerrado (nómina ya pagada), nunca se vuelve a leer
+  // el horario — los conteos quedan congelados tal como se guardaron la
+  // última vez, para que sirvan de referencia histórica confiable aunque
+  // alguien edite el horario de esas semanas después.
+  let scheduleDocsByKey = {};
+  let weekStarts = [];
+  if (!cerrado) {
+    weekStarts = weekStartsEnRango(fechaInicio, fechaFin);
+    const scheduleKeys = [];
+    slugs.forEach((slug) => weekStarts.forEach((ws) => scheduleKeys.push(slug + "__" + ws)));
+    const scheduleSnaps = await Promise.all(scheduleKeys.map((id) => db.collection("schedules").doc(id).get()));
+    scheduleSnaps.forEach((s, i) => { if (s.exists) scheduleDocsByKey[scheduleKeys[i]] = s.data(); });
+  }
+
+  const rows = [];
+  const writes = [];
+  slugs.forEach((slug) => {
+    const deptoNombre = (departments[slug] && departments[slug].name) || slug;
+    incDeptRows(departments, slug).forEach((r) => {
+      if (esVacante(r.clave)) return;
+      const manual = registrosByClave[r.clave] || {};
+      let faltas, psg, incEgRt, vac;
+      if (cerrado) {
+        faltas = incN(manual.faltas); psg = incN(manual.psg); incEgRt = incN(manual.incEgRt); vac = incN(manual.vac);
+      } else {
+        const auto = tallyAuto(r.clave, slug, scheduleDocsByKey, fechaInicio, fechaFin, weekStarts);
+        faltas = auto.faltas; psg = auto.psg; incEgRt = auto.incEgRt; vac = auto.vac;
+        // Se guarda el conteo fresco en el registro — así el CSV y la
+        // siguiente vez que se abra este periodo (incluso ya cerrado)
+        // siempre reflejan lo último que había en el horario mientras
+        // estuvo abierto.
+        writes.push(periodoRef.collection("registros").doc(r.clave).set(
+          { faltas, psg, incEgRt, vac }, { merge: true }
+        ));
+      }
+      const df = incN(manual.df), dt = incN(manual.dt), he = incN(manual.he), pd = incN(manual.pd), agui = incN(manual.agui);
+      const diasTrabajados = diasPeriodo - faltas - psg - incEgRt - vac;
+      rows.push({
+        clave: r.clave, nombre: r.nombre, puesto: r.puesto, slug, deptoNombre,
+        faltas, psg, incEgRt, vac, df, dt, he, pd, agui, diasTrabajados,
+        observaciones: manual.observaciones || "",
+      });
+    });
+  });
+  if (writes.length) {
+    await Promise.all(writes).catch((err) => logger.error("Error guardando conteos automáticos de incidencias: " + err));
+    await periodoRef.set({
+      periodoId: pid, anio, mes, quincena, fechaInicio, fechaFin, diasPeriodo, cerrado: false,
+    }, { merge: true });
+  }
+
+  rows.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  return { ok: true, periodoId: pid, fechaInicio, fechaFin, diasPeriodo, cerrado, rows };
+});
+
+exports.saveIncidenciaRegistro = onCall(async (request) => {
+  const data = request.data || {};
+  const admin = await checkIncidenciasAdmin(String(data.clave || ""));
+  if (!admin) return { ok: false, error: "No autorizado." };
+
+  const pid = String(data.periodoId || "");
+  const registroClave = String(data.registroClave || "");
+  const campos = data.campos || {};
+  if (!pid || !registroClave) return { ok: false, error: "Solicitud incompleta." };
+
+  const periodoRef = db.collection("incidencias").doc(pid);
+  const periodoSnap = await periodoRef.get();
+  if (periodoSnap.exists && periodoSnap.data().cerrado) {
+    return { ok: false, error: "Este periodo ya está cerrado — reábrelo antes de editar." };
+  }
+
+  const update = {};
+  ["df", "dt", "he", "pd", "agui"].forEach((k) => { if (campos[k] !== undefined) update[k] = incN(campos[k]); });
+  if (campos.observaciones !== undefined) update.observaciones = String(campos.observaciones).slice(0, 500);
+  update.updatedAt = new Date().toISOString();
+  update.updatedBy = admin.nombre || "";
+
+  await periodoRef.collection("registros").doc(registroClave).set(update, { merge: true });
+  return { ok: true };
+});
+
+exports.cerrarPeriodoIncidencias = onCall(async (request) => {
+  const data = request.data || {};
+  const admin = await checkIncidenciasAdmin(String(data.clave || ""));
+  if (!admin) return { ok: false, error: "No autorizado." };
+  const pid = String(data.periodoId || "");
+  const cerrado = data.cerrado !== false;
+  if (!pid) return { ok: false, error: "Solicitud incompleta." };
+  await db.collection("incidencias").doc(pid).set({
+    cerrado, cerradoAt: new Date().toISOString(), cerradoPor: admin.nombre || "",
+  }, { merge: true });
+  return { ok: true, cerrado };
+});
+
+exports.listIncidenciasPeriodos = onCall(async (request) => {
+  const data = request.data || {};
+  const admin = await checkIncidenciasAdmin(String(data.clave || ""));
+  if (!admin) return { ok: false, error: "No autorizado." };
+  const snap = await db.collection("incidencias").orderBy("periodoId", "desc").limit(60).get();
+  const periodos = snap.docs.map((d) => {
+    const v = d.data();
+    return { periodoId: d.id, fechaInicio: v.fechaInicio, fechaFin: v.fechaFin, cerrado: !!v.cerrado };
+  });
+  return { ok: true, periodos };
+});
