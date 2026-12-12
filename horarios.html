@@ -432,26 +432,31 @@
     .dept-header{padding:16px 16px;}
     .dept-grid{grid-template-columns:1fr 1fr;}
 
-    /* ---- tabla de horarios -> tarjetas apiladas, una por colaborador ---- */
+    /* ---- tabla de horarios -> tarjetas apiladas, una por colaborador ----
+       Acotado a ".table-card" a propósito: son selectores de tabla/fila/celda
+       sin clase, y si no se acotan también atrapan la tabla (sin clases, por
+       fuera de .table-card) que arma el "Exportar imagen" para generar el
+       PNG — eso la dejaba irreconocible en celular (sin encabezados, todo
+       apilado en una sola columna oscura). */
     .table-scroll{overflow-x:visible;}
-    table{min-width:0;}
-    thead{display:none;}
-    tbody tr{display:block;}
-    tbody tr.group-row{padding:8px 16px;}
-    tbody tr:not(.group-row){
+    .table-card table{min-width:0;}
+    .table-card thead{display:none;}
+    .table-card tbody tr{display:block;}
+    .table-card tbody tr.group-row{padding:8px 16px;}
+    .table-card tbody tr:not(.group-row){
       display:block; padding:12px 16px 14px; border-bottom:1px solid var(--border);
     }
-    tbody tr:not(.group-row) td{
+    .table-card tbody tr:not(.group-row) td{
       display:block; border-bottom:none; padding:5px 0;
     }
-    tbody tr:not(.group-row) td.day-cell,
-    tbody tr:not(.group-row) td.rest-count,
-    tbody tr:not(.group-row) td.notas-col{
+    .table-card tbody tr:not(.group-row) td.day-cell,
+    .table-card tbody tr:not(.group-row) td.rest-count,
+    .table-card tbody tr:not(.group-row) td.notas-col{
       display:flex; align-items:center; justify-content:space-between; gap:12px;
       text-align:left; min-width:0;
     }
-    td.day-cell.is-today{background:none;}
-    tbody tr:not(.group-row) td.day-cell.is-today{background:color-mix(in srgb, var(--accent) 8%, transparent); border-radius:8px; margin:0 -8px; padding:5px 8px;}
+    .table-card td.day-cell.is-today{background:none;}
+    .table-card tbody tr:not(.group-row) td.day-cell.is-today{background:color-mix(in srgb, var(--accent) 8%, transparent); border-radius:8px; margin:0 -8px; padding:5px 8px;}
     .cell-label{
       display:block; font-family:var(--font-mono); font-size:.68rem; text-transform:uppercase;
       letter-spacing:.04em; color:var(--ink-faint); flex:none;
