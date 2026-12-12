@@ -3,6 +3,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- Solo para el botón "Exportar imagen" (convierte el horario capturado en PNG
+     para compartir por WhatsApp). No se usa para nada más de la app. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
   :root{
     --bg:#EFF5F1; --surface:#FFFFFF; --surface-alt:#E3ECE6;
@@ -233,6 +236,22 @@
     border:none; cursor:pointer; padding:5px 11px; border-radius:99px; margin-left:auto;
   }
   .copy-prev-btn:hover{filter:brightness(0.96);}
+  .export-img-btn{
+    font-size:.78rem; font-weight:600; color:var(--teal); background:color-mix(in srgb, var(--teal) 14%, transparent);
+    border:none; cursor:pointer; padding:5px 11px; border-radius:99px;
+  }
+  .export-img-btn:hover{filter:brightness(0.96);}
+  .export-img-btn:disabled{opacity:.6; cursor:default;}
+  .export-img-btn.lone{margin-left:auto;}
+
+  /* ---------- lienzo oculto para generar la imagen a compartir ---------- */
+  .export-render{
+    position:fixed; left:-9999px; top:0; width:760px; background:var(--surface); padding:26px 28px;
+  }
+  .export-render-head{display:flex; align-items:center; gap:10px; margin-bottom:4px;}
+  .export-render-swatch{width:14px; height:14px; border-radius:4px; flex:none;}
+  .export-render-title{font-family:var(--font-display); font-weight:600; font-size:1.3rem;}
+  .export-render-sub{font-family:var(--font-mono); font-size:.76rem; color:var(--ink-faint); margin-bottom:16px;}
 
   .leader-row{
     display:flex; align-items:center; gap:8px; margin-top:14px; flex-wrap:wrap;
@@ -1083,6 +1102,7 @@ window.__fbListen = {
           '<span class="week-range">'+fmtRange(state.weekStart)+'</span>' +
           '<button class="arrow" data-week-delta="1" aria-label="Semana siguiente">›</button>' +
           (isCurrentWeek ? '' : '<button class="today-btn" data-goto-today="1">Ir a hoy</button>') +
+          '<button type="button" class="export-img-btn'+(showCopyPrev?'':' lone')+'" data-export-img="1">Exportar imagen</button>' +
           (showCopyPrev ? '<button class="copy-prev-btn" data-copy-prev="1">Copiar semana anterior</button>' : '') +
         '</div>' +
         leaderOrMeta +
@@ -1130,6 +1150,55 @@ window.__fbListen = {
     el.textContent = arr.filter(function(v){ return v==="DESCANSO"; }).length;
   }
 
+  /* ================= exportar horario como imagen (para compartir por WhatsApp) =================
+   * Arma, fuera de pantalla, una copia de la tabla ya renderizada con un
+   * encabezado (departamento + semana) y SIN los botones de navegación ni el
+   * indicador de guardado — luego la convierte a PNG con html2canvas y
+   * dispara la descarga. No manda nada a ningún lado: el líder se queda con
+   * el archivo y lo comparte él mismo por WhatsApp. */
+  function exportarImagen(btn){
+    var tableCard = document.querySelector(".table-card");
+    if (!tableCard){ return; }
+    if (typeof html2canvas === "undefined"){
+      alert("No se pudo cargar el generador de imagen (revisa tu conexión a internet) e intenta de nuevo.");
+      return;
+    }
+    var original = btn ? btn.textContent : null;
+    if (btn){ btn.disabled = true; btn.textContent = "Generando…"; }
+
+    var d = DEPARTMENTS[state.slug] || {};
+    var root = document.documentElement;
+    var cs = getComputedStyle(root);
+    var holder = document.createElement("div");
+    holder.className = "export-render";
+    holder.innerHTML =
+      '<div class="export-render-head">' +
+        '<span class="export-render-swatch" style="background:'+(d.color||"#999")+'"></span>' +
+        '<span class="export-render-title">'+esc(d.name||state.slug)+'</span>' +
+      '</div>' +
+      '<div class="export-render-sub">'+esc(fmtRange(state.weekStart))+' · Bitácora de Turnos, Casa Yuma</div>';
+    holder.appendChild(tableCard.cloneNode(true));
+    document.body.appendChild(holder);
+
+    html2canvas(holder, {
+      backgroundColor: cs.getPropertyValue("--surface").trim() || "#ffffff",
+      scale: 2,
+      useCORS: true
+    }).then(function(canvas){
+      document.body.removeChild(holder);
+      var a = document.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = "horario_" + state.slug + "_" + state.weekStart + ".png";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    }).catch(function(err){
+      if (holder.parentNode) document.body.removeChild(holder);
+      console.error("exportarImagen", err);
+      alert("No se pudo generar la imagen. Intenta de nuevo.");
+    }).finally(function(){
+      if (btn){ btn.disabled = false; btn.textContent = original; }
+    });
+  }
+
   /* ================= events ================= */
   function bindEvents(){
     var app = document.getElementById("app");
@@ -1158,6 +1227,8 @@ window.__fbListen = {
 
       var chip = e.target.closest("[data-week]");
       if (chip){ jumpToWeek(chip.getAttribute("data-week")); return; }
+
+      if (e.target.closest("[data-export-img]")){ exportarImagen(e.target.closest("[data-export-img]")); return; }
 
       if (!isEditableHere()) return;
 
