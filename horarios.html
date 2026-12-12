@@ -243,15 +243,9 @@
   .export-img-btn:hover{filter:brightness(0.96);}
   .export-img-btn:disabled{opacity:.6; cursor:default;}
   .export-img-btn.lone{margin-left:auto;}
-
-  /* ---------- lienzo oculto para generar la imagen a compartir ---------- */
-  .export-render{
-    position:fixed; left:-9999px; top:0; width:760px; background:var(--surface); padding:26px 28px;
-  }
-  .export-render-head{display:flex; align-items:center; gap:10px; margin-bottom:4px;}
-  .export-render-swatch{width:14px; height:14px; border-radius:4px; flex:none;}
-  .export-render-title{font-family:var(--font-display); font-weight:600; font-size:1.3rem;}
-  .export-render-sub{font-family:var(--font-mono); font-size:.76rem; color:var(--ink-faint); margin-bottom:16px;}
+  /* El lienzo que arma la imagen a compartir ya no usa estas clases — se
+     construye con estilos en línea (ver buildExportHtml en el script) para
+     que html2canvas no tropiece con color-mix() ni con controles nativos. */
 
   .leader-row{
     display:flex; align-items:center; gap:8px; margin-top:14px; flex-wrap:wrap;
@@ -1229,9 +1223,86 @@ window.__fbListen = {
     setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
   }
 
+  // Convierte un color #hex (los que ya usamos en --teal, --rose, --c-desc…)
+  // a rgba(...) con la opacidad que queramos — para pintar las insignias de
+  // código (VACACIONES, FALTA, etc.) SIN usar color-mix(), que html2canvas
+  // (la librería que genera la imagen) no sabe interpretar y hacía fallar
+  // la exportación completa.
+  function hexToRgba(hex, alpha){
+    hex = String(hex||"").trim().replace(/^#/, "");
+    if (hex.length === 3) hex = hex.split("").map(function(c){ return c+c; }).join("");
+    var num = parseInt(hex, 16);
+    if (isNaN(num)) return "rgba(0,0,0,"+alpha+")";
+    var r=(num>>16)&255, g=(num>>8)&255, b=num&255;
+    return "rgba("+r+","+g+","+b+","+alpha+")";
+  }
+
+  // Arma, desde los datos (no desde el DOM editable), una tabla de solo
+  // lectura con estilos 100% en línea — nada de <select>/<input>, nada de
+  // color-mix(), nada de íconos SVG en background-image. Todo lo que ya le
+  // había hecho fallar a html2canvas en producción. Así la imagen que se
+  // comparte también queda más limpia: sin controles de edición.
+  function buildExportHtml(){
+    var cs = getComputedStyle(document.documentElement);
+    function v(name, fallback){ var val = cs.getPropertyValue(name).trim(); return val || fallback; }
+    var surface = v("--surface","#ffffff"), ink = v("--ink","#16302B"),
+        inkSoft = v("--ink-soft","#52655F"), inkFaint = v("--ink-faint","#84958E"),
+        border = v("--border","#D7DED2"),
+        fontDisplay = v("--font-display","Georgia,serif"),
+        fontMono = v("--font-mono","monospace");
+
+    var CODE_VAR = {
+      "DESCANSO":"--c-desc", "VACACIONES":"--teal", "INC":"--c-inc",
+      "PSG":"--c-psg", "PCG":"--c-pcg", "FALTA":"--rose", "SUSPENSIÓN":"--c-susp"
+    };
+    function badge(val){
+      if (!val) return '<span style="font-family:'+fontMono+';font-size:12px;color:'+inkFaint+';">—</span>';
+      if (esTurno(val)) return '<span style="white-space:nowrap;font-family:'+fontMono+';font-size:12px;color:'+ink+';">'+esc(val)+'</span>';
+      var varName = CODE_VAR[val];
+      if (!varName) return '<span style="white-space:nowrap;font-family:'+fontMono+';font-size:12px;color:'+ink+';">'+esc(val)+'</span>';
+      var hex = v(varName, "#999999");
+      return '<span style="display:inline-block;white-space:nowrap;font-family:'+fontMono+';font-size:11px;font-weight:600;color:'+hex+';background:'+hexToRgba(hex,0.16)+';border-radius:5px;padding:3px 7px;">'+esc(val)+'</span>';
+    }
+    function th(txt, align, minWidth){
+      return '<th style="box-sizing:border-box;text-align:'+(align||"left")+';padding:8px 10px;font-family:'+fontMono+';font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:'+inkSoft+';border-bottom:1px solid '+border+';white-space:nowrap;'+(minWidth?('min-width:'+minWidth+'px;'):'')+'">'+esc(txt)+'</th>';
+    }
+
+    var d = DEPARTMENTS[state.slug] || {};
+    var rows = deptRows(state.slug);
+    var theadCells = th("Colaborador",null,220)+th("Puesto",null,130)+DIAS.map(function(dia){ return th(dia.slice(0,3),"center",108); }).join("")+th("Descanso","center",80)+th("Notas",null,200);
+
+    var lastGroup;
+    var bodyRows = rows.map(function(r){
+      var out = "";
+      if (r.group !== lastGroup){
+        lastGroup = r.group;
+        if (r.group) out += '<tr><td colspan="11" style="padding:6px 10px;font-family:'+fontMono+';font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:'+inkSoft+';background:'+border+';font-weight:600;">'+esc(r.group)+'</td></tr>';
+      }
+      var arr = editBuffer.shifts[r.clave] || [];
+      var restCount = arr.filter(function(v2){ return v2==="DESCANSO"; }).length;
+      var notas = editBuffer.notes[r.clave] || "—";
+      out += '<tr>' +
+        '<td style="box-sizing:border-box;padding:8px 10px;border-bottom:1px solid '+border+';white-space:nowrap;"><div style="font-weight:600;font-size:13px;color:'+ink+';">'+esc(r.nombre)+'</div><div style="font-family:'+fontMono+';font-size:11px;color:'+inkFaint+';">'+esc(r.clave)+'</div></td>' +
+        '<td style="box-sizing:border-box;padding:8px 10px;border-bottom:1px solid '+border+';font-size:12px;color:'+inkSoft+';white-space:nowrap;">'+esc(r.puesto)+'</td>' +
+        DIAS.map(function(dia,i){ return '<td style="box-sizing:border-box;padding:8px 10px;border-bottom:1px solid '+border+';text-align:center;white-space:nowrap;">'+badge(arr[i]||"")+'</td>'; }).join("") +
+        '<td style="box-sizing:border-box;padding:8px 10px;border-bottom:1px solid '+border+';text-align:center;font-family:'+fontMono+';font-weight:600;color:'+ink+';">'+restCount+'</td>' +
+        '<td style="box-sizing:border-box;padding:8px 10px;border-bottom:1px solid '+border+';font-size:12px;color:'+inkSoft+';white-space:nowrap;">'+esc(notas)+'</td>' +
+      '</tr>';
+      return out;
+    }).join("");
+
+    return '' +
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">' +
+        '<span style="width:14px;height:14px;border-radius:4px;background:'+(d.color||"#999")+';display:inline-block;"></span>' +
+        '<span style="font-family:'+fontDisplay+';font-weight:600;font-size:22px;color:'+ink+';">'+esc(d.name||state.slug)+'</span>' +
+      '</div>' +
+      '<div style="font-family:'+fontMono+';font-size:13px;color:'+inkFaint+';margin-bottom:18px;">'+esc(fmtRange(state.weekStart))+' · Bitácora de Turnos, Casa Yuma</div>' +
+      '<table style="border-collapse:collapse;width:100%;background:'+surface+';"><thead><tr>'+theadCells+'</tr></thead><tbody>'+bodyRows+'</tbody></table>';
+  }
+
   function exportarImagen(btn){
-    var tableCard = document.querySelector(".table-card");
-    if (!tableCard){ return; }
+    var rows = deptRows(state.slug);
+    if (!rows.length){ return; }
     if (typeof html2canvas === "undefined"){
       alert("No se pudo cargar el generador de imagen (revisa tu conexión a internet) e intenta de nuevo.");
       return;
@@ -1243,14 +1314,13 @@ window.__fbListen = {
     var d = DEPARTMENTS[state.slug] || {};
     var cs = getComputedStyle(document.documentElement);
     var holder = document.createElement("div");
-    holder.className = "export-render";
-    holder.innerHTML =
-      '<div class="export-render-head">' +
-        '<span class="export-render-swatch" style="background:'+(d.color||"#999")+'"></span>' +
-        '<span class="export-render-title">'+esc(d.name||state.slug)+'</span>' +
-      '</div>' +
-      '<div class="export-render-sub">'+esc(fmtRange(state.weekStart))+' · Bitácora de Turnos, Casa Yuma</div>';
-    holder.appendChild(tableCard.cloneNode(true));
+    var surfaceColor = cs.getPropertyValue("--surface").trim() || "#ffffff";
+    // Ancho generoso: con 11 columnas (colaborador + puesto + 7 días +
+    // descanso + notas) y texto sin salto de línea, la tabla necesita más
+    // espacio del que parece — si el contenedor queda más angosto que la
+    // tabla, html2canvas recorta la imagen justo en el borde del contenedor.
+    holder.style.cssText = "position:fixed;left:-9999px;top:0;width:1500px;background:"+surfaceColor+";padding:26px 28px;";
+    holder.innerHTML = buildExportHtml();
     document.body.appendChild(holder);
 
     var filename = "horario_" + state.slug + "_" + state.weekStart + ".png";
