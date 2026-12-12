@@ -344,6 +344,27 @@
   .shift-ro{font-family:var(--font-mono); font-size:.78rem; color:var(--ink);}
   .shift-ro.empty{color:var(--ink-faint);}
 
+  /* ---------- edición en bloque (aplicar un turno a varias celdas de golpe) ---------- */
+  .bulk-row-apply{
+    display:block; width:100%; margin-top:5px; font-family:var(--font-body); font-size:.7rem;
+    padding:3px 20px 3px 6px; border:1px dashed var(--border-strong); border-radius:6px;
+    background:var(--surface-alt); color:var(--ink-soft); cursor:pointer; appearance:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%2384958E'/></svg>");
+    background-repeat:no-repeat; background-position:right 7px center;
+  }
+  .bulk-row-apply:hover{color:var(--ink); border-color:var(--teal);}
+  th.day-col{ position:relative; }
+  .bulk-col-apply{
+    display:block; width:100%; margin-top:6px; font-family:var(--font-body); font-weight:400;
+    font-size:.66rem; text-transform:none; letter-spacing:0; padding:3px 18px 3px 5px;
+    border:1px dashed var(--border-strong); border-radius:6px; background:var(--surface); color:var(--ink-faint);
+    cursor:pointer; appearance:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%2384958E'/></svg>");
+    background-repeat:no-repeat; background-position:right 6px center;
+  }
+  .bulk-col-apply:hover{color:var(--ink); border-color:var(--teal);}
+  @media (max-width:640px){ .bulk-col-apply{display:none;} }
+
   /* ---------- color por código (Descanso, Vacaciones, Incapacidad, PSG, PCG, Falta, Suspensión) ---------- */
   .shift-select.code-descanso{border-color:var(--c-desc); color:var(--c-desc); background-color:color-mix(in srgb, var(--c-desc) 14%, var(--bg));}
   .shift-select.code-vacaciones{border-color:var(--teal); color:var(--teal); background-color:color-mix(in srgb, var(--teal) 14%, var(--bg));}
@@ -1027,9 +1048,16 @@ window.__fbListen = {
     var prevDoc = scheduleCache.get(docId(state.slug, prevWs));
     var showCopyPrev = prevDoc && weekIsEmpty() && editableNow;
 
+    var presetOpts = SHIFT_PRESETS.map(function(p){ return '<option value="'+esc(p)+'">'+esc(p)+'</option>'; }).join("");
+
     var head = '<tr>' +
       '<th>Colaborador</th><th>Puesto</th>' +
-      DIAS.map(function(dia, i){ return '<th class="day-col'+(i===todayIdx?' is-today':'')+'">'+dia+'</th>'; }).join("") +
+      DIAS.map(function(dia, i){
+        var bulkCol = editableNow
+          ? '<select class="bulk-col-apply" data-bulkday="'+i+'" title="Aplicar un turno a todo '+esc(d.name)+' este día"><option value="">Aplicar a todos…</option>'+presetOpts+'</select>'
+          : '';
+        return '<th class="day-col'+(i===todayIdx?' is-today':'')+'">'+dia+bulkCol+'</th>';
+      }).join("") +
       '<th>Descanso</th><th>Notas</th></tr>';
 
     var lastGroup = undefined;
@@ -1044,8 +1072,11 @@ window.__fbListen = {
       var notasCell = editableNow
         ? '<input class="notas-input" type="text" placeholder="—" data-notas="'+r.clave+'" value="'+esc(editBuffer.notes[r.clave]||"")+'">'
         : '<span class="notas-ro">'+esc(editBuffer.notes[r.clave]||"—")+'</span>';
+      var bulkRow = editableNow
+        ? '<select class="bulk-row-apply" data-bulkclave="'+r.clave+'" title="Aplicar un turno a toda la semana de '+esc(r.nombre)+'"><option value="">Aplicar a toda la semana…</option>'+presetOpts+'</select>'
+        : '';
       rowHtml += '<tr>' +
-        '<td><div class="emp-name">'+esc(r.nombre)+'</div><div class="emp-clave">'+esc(r.clave)+'</div></td>' +
+        '<td><div class="emp-name">'+esc(r.nombre)+'</div><div class="emp-clave">'+esc(r.clave)+'</div>'+bulkRow+'</td>' +
         '<td class="emp-role">'+esc(r.puesto)+'</td>' +
         DIAS.map(function(dia,i){ return '<td class="day-cell'+(i===todayIdx?' is-today':'')+'"><span class="cell-label">'+dia+'</span><span class="cell-value">'+renderShiftCell(r.clave,i)+'</span></td>'; }).join("") +
         '<td class="rest-count" data-restfor="'+r.clave+'"><span class="cell-label">Descanso</span><span class="cell-value">'+restCount+'</span></td>' +
@@ -1102,7 +1133,7 @@ window.__fbListen = {
           '<span class="week-range">'+fmtRange(state.weekStart)+'</span>' +
           '<button class="arrow" data-week-delta="1" aria-label="Semana siguiente">›</button>' +
           (isCurrentWeek ? '' : '<button class="today-btn" data-goto-today="1">Ir a hoy</button>') +
-          '<button type="button" class="export-img-btn'+(showCopyPrev?'':' lone')+'" data-export-img="1">Exportar imagen</button>' +
+          '<button type="button" class="export-img-btn'+(showCopyPrev?'':' lone')+'" data-export-img="1">'+esc(exportBtnLabel())+'</button>' +
           (showCopyPrev ? '<button class="copy-prev-btn" data-copy-prev="1">Copiar semana anterior</button>' : '') +
         '</div>' +
         leaderOrMeta +
@@ -1150,12 +1181,54 @@ window.__fbListen = {
     el.textContent = arr.filter(function(v){ return v==="DESCANSO"; }).length;
   }
 
+  /* ================= edición en bloque =================
+   * Dos atajos para no tener que llenar celda por celda: elegir un turno y
+   * aplicarlo a TODA la semana de un colaborador (control bajo su nombre), o
+   * a TODOS los colaboradores de un mismo día (control bajo el encabezado
+   * del día). Después de aplicar, cada celda sigue siendo editable una por
+   * una como siempre — esto solo rellena de un jalón el caso común. */
+  function bulkApplyRow(clave, val){
+    if (!val) return;
+    for (var i=0;i<7;i++) setShift(clave, i, val);
+    updateRestCount(clave);
+    render();
+    scheduleSave();
+  }
+  function bulkApplyColumn(dayIdx, val){
+    if (!val) return;
+    deptRows(state.slug).forEach(function(r){ setShift(r.clave, dayIdx, val); updateRestCount(r.clave); });
+    render();
+    scheduleSave();
+  }
+
   /* ================= exportar horario como imagen (para compartir por WhatsApp) =================
    * Arma, fuera de pantalla, una copia de la tabla ya renderizada con un
    * encabezado (departamento + semana) y SIN los botones de navegación ni el
-   * indicador de guardado — luego la convierte a PNG con html2canvas y
-   * dispara la descarga. No manda nada a ningún lado: el líder se queda con
-   * el archivo y lo comparte él mismo por WhatsApp. */
+   * indicador de guardado — luego la convierte a PNG con html2canvas.
+   *
+   * En celular (donde el sistema soporta "compartir archivos", Android/iOS
+   * modernos): abre directo la hoja nativa de compartir con la imagen ya
+   * adjunta — el líder solo toca el ícono de WhatsApp. Un toque, nada de
+   * buscar el archivo descargado.
+   * En computadora (donde ese share no existe o no acepta archivos, como la
+   * mayoría de navegadores de escritorio): descarga el PNG directo, para
+   * adjuntarlo a mano en WhatsApp Web — es lo único disponible ahí.
+   * Se detecta solo, el líder no tiene que elegir nada. */
+  function puedeCompartirArchivos(){
+    return !!(navigator.share && navigator.canShare);
+  }
+  function exportBtnLabel(){
+    return puedeCompartirArchivos() ? "Compartir por WhatsApp" : "Descargar imagen";
+  }
+
+  function descargarBlob(blob, filename){
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  }
+
   function exportarImagen(btn){
     var tableCard = document.querySelector(".table-card");
     if (!tableCard){ return; }
@@ -1165,10 +1238,10 @@ window.__fbListen = {
     }
     var original = btn ? btn.textContent : null;
     if (btn){ btn.disabled = true; btn.textContent = "Generando…"; }
+    function restoreBtn(){ if (btn){ btn.disabled = false; btn.textContent = original; } }
 
     var d = DEPARTMENTS[state.slug] || {};
-    var root = document.documentElement;
-    var cs = getComputedStyle(root);
+    var cs = getComputedStyle(document.documentElement);
     var holder = document.createElement("div");
     holder.className = "export-render";
     holder.innerHTML =
@@ -1180,22 +1253,41 @@ window.__fbListen = {
     holder.appendChild(tableCard.cloneNode(true));
     document.body.appendChild(holder);
 
+    var filename = "horario_" + state.slug + "_" + state.weekStart + ".png";
+    var shareText = "Horario de " + (d.name||state.slug) + " · " + fmtRange(state.weekStart);
+
     html2canvas(holder, {
       backgroundColor: cs.getPropertyValue("--surface").trim() || "#ffffff",
       scale: 2,
       useCORS: true
     }).then(function(canvas){
       document.body.removeChild(holder);
-      var a = document.createElement("a");
-      a.href = canvas.toDataURL("image/png");
-      a.download = "horario_" + state.slug + "_" + state.weekStart + ".png";
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      canvas.toBlob(function(blob){
+        if (!blob){ restoreBtn(); alert("No se pudo generar la imagen. Intenta de nuevo."); return; }
+
+        var file;
+        try { file = new File([blob], filename, {type:"image/png"}); } catch(e){ file = null; }
+
+        if (file && puedeCompartirArchivos() && navigator.canShare({files:[file]})){
+          navigator.share({files:[file], title:"Horario", text:shareText})
+            .catch(function(err){
+              // AbortError = el líder cerró la hoja de compartir sin elegir nada —
+              // no es una falla, no hacemos nada más. Cualquier otro error: igual
+              // le damos el archivo descargado para que no se quede sin nada.
+              if (err && err.name === "AbortError") return;
+              descargarBlob(blob, filename);
+            })
+            .finally(restoreBtn);
+        } else {
+          descargarBlob(blob, filename);
+          restoreBtn();
+        }
+      }, "image/png");
     }).catch(function(err){
       if (holder.parentNode) document.body.removeChild(holder);
       console.error("exportarImagen", err);
       alert("No se pudo generar la imagen. Intenta de nuevo.");
-    }).finally(function(){
-      if (btn){ btn.disabled = false; btn.textContent = original; }
+      restoreBtn();
     });
   }
 
@@ -1276,6 +1368,15 @@ window.__fbListen = {
           e.target.className = "shift-select" + (codeClass(e.target.value) ? " "+codeClass(e.target.value) : "");
           scheduleSave();
         }
+        return;
+      }
+      if (e.target.matches(".bulk-row-apply")){
+        bulkApplyRow(e.target.getAttribute("data-bulkclave"), e.target.value);
+        return;
+      }
+      if (e.target.matches(".bulk-col-apply")){
+        bulkApplyColumn(parseInt(e.target.getAttribute("data-bulkday"),10), e.target.value);
+        return;
       }
     }, false);
 
