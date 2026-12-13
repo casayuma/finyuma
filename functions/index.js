@@ -21,9 +21,10 @@ const { computeLoginUsers } = require("./departments");
 const { DEFAULT_DEPARTMENTS } = require("./seed");
 const { fetchNominaDepartments } = require("./nomina");
 const { fetchOccupancyFromSheet } = require("./dashboardSheet");
+const { fetchNominaPrivadaFromSheet } = require("./nominaPrivada");
 const { mxTodayISO, addDaysISO, mondayOfISO } = require("./dates");
 const {
-  SLUGS: INC_SLUGS, n: incN, periodoRango, periodoId, weekStartsEnRango, deptRows: incDeptRows, esVacante, tallyAuto,
+  SLUGS: INC_SLUGS, n: incN, periodoRango, periodoId, weekStartsEnRango, deptRows: incDeptRows, esVacante, tallyAuto, diasDetalle,
 } = require("./incidencias");
 
 initializeApp();
@@ -267,6 +268,20 @@ exports.getIncidenciasPeriodo = onCall(async (request) => {
   const deptSnap = await db.collection("config").doc("departments").get();
   const departments = deptSnap.exists ? deptSnap.data() : {};
 
+  // Estimado de sueldo (Stage 4) — lee SOLO Clave/Sueldo Neto/SD de la hoja
+  // grande de nómina (ver nominaPrivada.js). Si la hoja no está compartida
+  // con la cuenta de servicio, o cualquier otro error de lectura, el resto
+  // de Incidencias sigue funcionando igual — solo no se muestran montos
+  // (nominaOk:false) en vez de tronar toda la pantalla.
+  let nominaPrivada = {};
+  let nominaOk = true;
+  try {
+    nominaPrivada = await fetchNominaPrivadaFromSheet();
+  } catch (err) {
+    nominaOk = false;
+    logger.error("Error leyendo la hoja privada de nómina (SD/Sueldo Neto) — se omiten montos: " + err);
+  }
+
   const registrosSnap = await periodoRef.collection("registros").get();
   const registrosByClave = {};
   registrosSnap.forEach((d) => { registrosByClave[d.id] = d.data(); });
@@ -308,10 +323,39 @@ exports.getIncidenciasPeriodo = onCall(async (request) => {
       }
       const df = incN(manual.df), dt = incN(manual.dt), he = incN(manual.he), pd = incN(manual.pd), agui = incN(manual.agui);
       const diasTrabajados = diasPeriodo - faltas - psg - incEgRt - vac;
+
+      // Detalle día a día (Stage 5 — cruce con reloj checador). Solo existe
+      // mientras el periodo sigue abierto (si ya está cerrado no se vuelve a
+      // leer el horario — ver comentario arriba — así que no hay de dónde
+      // sacar el valor de cada día; el cliente simplemente no ofrece el
+      // cruce para un periodo cerrado).
+      const dias = cerrado ? null : diasDetalle(r.clave, slug, scheduleDocsByKey, fechaInicio, fechaFin, weekStarts);
+
+      // Estimado de referencia — el proveedor de nómina calcula el monto
+      // oficial con más detalle (ISR/IMSS/INFONAVIT). Aquí solo:
+      //   sueldoFormal = SD × días trabajados
+      //   complemento  = (Sueldo Neto pleno − SD × días del periodo),
+      //                  reducido en la misma proporción que los días
+      //                  trabajados (igual que el sueldo formal, a pedido
+      //                  explícito: "se reduce proporcional")
+      //   totalEstimado = sueldoFormal + complemento
+      const nom = nominaPrivada[r.clave];
+      let sd = null, sueldoNeto = null, sueldoFormal = null, complemento = null, totalEstimado = null;
+      if (nom && (nom.sd || nom.sueldoNeto)) {
+        sd = nom.sd || 0;
+        sueldoNeto = nom.sueldoNeto || 0;
+        sueldoFormal = sd * diasTrabajados;
+        const complementoPleno = Math.max(0, sueldoNeto - sd * diasPeriodo);
+        complemento = diasPeriodo > 0 ? complementoPleno * (diasTrabajados / diasPeriodo) : 0;
+        totalEstimado = sueldoFormal + complemento;
+      }
+
       rows.push({
         clave: r.clave, nombre: r.nombre, puesto: r.puesto, slug, deptoNombre,
         faltas, psg, incEgRt, vac, df, dt, he, pd, agui, diasTrabajados,
         observaciones: manual.observaciones || "",
+        sd, sueldoNeto, sueldoFormal, complemento, totalEstimado,
+        dias,
       });
     });
   });
@@ -330,7 +374,10 @@ exports.getIncidenciasPeriodo = onCall(async (request) => {
     if (da !== db) return da - db;
     return a.nombre.localeCompare(b.nombre, "es");
   });
-  return { ok: true, periodoId: pid, fechaInicio, fechaFin, diasPeriodo, cerrado, rows };
+  return {
+    ok: true, periodoId: pid, fechaInicio, fechaFin, diasPeriodo, cerrado, rows, nominaOk,
+    estimadoDisclaimer: "Estimado de referencia — el cálculo oficial lo hace el proveedor de nómina.",
+  };
 });
 
 exports.saveIncidenciaRegistro = onCall(async (request) => {
