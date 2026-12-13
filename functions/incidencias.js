@@ -109,6 +109,27 @@ function tallyAuto(clave, slug, scheduleDocsByKey, fechaInicio, fechaFin, weekSt
   return out;
 }
 
+// Para el cruce con el reloj checador (Stage 5): a diferencia de tallyAuto
+// (que solo CUENTA los códigos especiales), esto regresa el valor crudo de
+// cada día del periodo tal como está en Horarios (un horario real tipo
+// "07:00 - 15:00", o un código como DESCANSO/FALTA/VACACIONES/etc., o "" si
+// no hay nada capturado todavía) — así el cliente puede comparar, día por
+// día, contra las marcas del reloj checador.
+function diasDetalle(clave, slug, scheduleDocsByKey, fechaInicio, fechaFin, weekStarts) {
+  const out = {};
+  weekStarts.forEach((ws) => {
+    const doc = scheduleDocsByKey[slug + "__" + ws];
+    const arr = doc && doc.shifts && doc.shifts[clave];
+    for (let i = 0; i < 7; i++) {
+      const fecha = addDaysISO(ws, i);
+      if (fecha < fechaInicio || fecha > fechaFin) continue;
+      out[fecha] = (arr && arr[i]) || "";
+    }
+  });
+  return out;
+}
+
 module.exports = {
   SLUGS, n, daysInMonth, periodoRango, periodoId, weekStartsEnRango, deptRows, esVacante, tallyAuto, AUTO_FIELD_BY_CODE,
+  diasDetalle,
 };
