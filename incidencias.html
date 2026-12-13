@@ -94,6 +94,10 @@
   tfoot td{font-weight:700;border-top:2px solid var(--border-strong);border-bottom:none;}
   .auto-col{background:var(--accent-soft);}
   :root[data-theme="dark"] .auto-col, @media (prefers-color-scheme:dark){.auto-col{background:var(--accent-soft);}}
+  .monto-col{background:color-mix(in srgb, var(--teal) 10%, transparent);}
+  th.monto-col{color:var(--teal);}
+  td.monto-col{color:var(--ink);}
+  .nomina-warn{background:var(--surface-alt);border:1px solid var(--rose);color:var(--rose);border-radius:var(--radius-s);padding:10px 14px;font-size:.84rem;margin-top:12px;}
   .table-wrap{overflow-x:auto;}
   .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.76rem;color:var(--ink-faint);margin-top:14px;}
   .legend .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle;}
@@ -117,6 +121,7 @@
 </head><body>
 <div class="wrap" id="app"></div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js";
 import { getFirestore, doc, onSnapshot, connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
@@ -155,9 +160,149 @@ var DEPT_NAMES = {administracion:"Administración",restaurante:"Restaurante",coc
 var MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 var CAMPOS_MANUALES = [["df","DF"],["dt","DT"],["he","HE"],["pd","PD"],["agui","AGUI"]];
 var CAMPOS_AUTO = [["faltas","Faltas"],["psg","PSG"],["incEgRt","INC"],["vac","VAC"]];
+// Estimado de sueldo (Stage 4) — SD × Días Trabajados + complemento informal,
+// calculado en el servidor (ver getIncidenciasPeriodo en functions/index.js).
+// Es solo de referencia: el cálculo oficial lo hace el proveedor de nómina.
+var CAMPOS_MONTO = [["sd","SD"],["sueldoFormal","Sueldo formal"],["complemento","Complemento"],["totalEstimado","Total estimado"]];
 
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function fmtMoney(v){
+  if (v==null) return "—";
+  return "$"+Number(v).toLocaleString("es-MX", {minimumFractionDigits:2, maximumFractionDigits:2});
+}
 function todayYM(){ var d=new Date(); return {anio:d.getFullYear(), mes:d.getMonth()+1, quincena: d.getDate()<=15 ? "Q1":"Q2"}; }
+function pad2(x){ return String(x).padStart(2,"0"); }
+
+/* ================= cruce con reloj checador (Stage 5) ================= */
+// Todo corre en el navegador — el archivo del reloj nunca se sube a
+// ningún servidor, solo se lee y se compara aquí mismo contra lo que ya
+// trajo getIncidenciasPeriodo (periodo.rows[].dias, el valor día a día
+// que cada líder capturó en Horarios).
+function quitarAcentos(s){ return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,""); }
+function normalizarNombre(s){
+  var t = quitarAcentos(String(s||""));
+  t = t.replace(/^['"´`]+/, ""); // apóstrofe/comilla suelta al inicio — bug conocido del export del reloj
+  t = t.toLowerCase().replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim();
+  return t;
+}
+function palabrasSig(s){ return normalizarNombre(s).split(" ").filter(function(w){ return w.length>=2; }); }
+// Casos ya resueltos a mano con el usuario — el reloj checador usa un
+// nombre/apodo que no hace buen match por palabras contra el roster.
+var RELOJ_OVERRIDES = { "sharon garcia": "CY020" }; // María del Rosario García Salvador
+// Confirmado como ruido del dispositivo (checada fantasma) — se ignora sin
+// contarlo como "sin identificar" para revisión manual.
+var RELOJ_IGNORAR = ["egbert cruz"];
+function matchClaveReloj(sNameRaw, roster){
+  var norm = normalizarNombre(sNameRaw);
+  if (!norm) return null;
+  if (RELOJ_IGNORAR.indexOf(norm) !== -1) return {ignorado:true};
+  if (RELOJ_OVERRIDES[norm]){
+    var ov = roster.find(function(u){ return u.clave===RELOJ_OVERRIDES[norm]; });
+    if (ov) return {clave:ov.clave, nombre:ov.nombre};
+  }
+  var aw = palabrasSig(sNameRaw);
+  if (!aw.length) return null;
+  var best=null, bestScore=0;
+  roster.forEach(function(u){
+    var bw = palabrasSig(u.nombre);
+    if (!bw.length) return;
+    var common = aw.filter(function(w){ return bw.indexOf(w)!==-1; }).length;
+    var score = common / aw.length;
+    if (score > bestScore){ bestScore=score; best=u; }
+  });
+  if (best && bestScore >= 0.5) return {clave:best.clave, nombre:best.nombre};
+  return null;
+}
+function isoUTC(d){ return d.getUTCFullYear()+"-"+pad2(d.getUTCMonth()+1)+"-"+pad2(d.getUTCDate()); }
+function parseFechaCelda(v){
+  if (v==null || v==="") return null;
+  if (v instanceof Date && !isNaN(v)) return isoUTC(v);
+  if (typeof v === "number"){
+    var ms = Math.round((v - 25569) * 86400 * 1000);
+    var d = new Date(ms);
+    return isNaN(d) ? null : isoUTC(d);
+  }
+  var s = String(v).trim(), m;
+  if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})/))) return m[1]+"-"+m[2]+"-"+m[3];
+  if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/))) return m[3]+"-"+pad2(m[2])+"-"+pad2(m[1]); // dd/mm/yyyy
+  var dt = new Date(s);
+  if (!isNaN(dt)) return dt.getFullYear()+"-"+pad2(dt.getMonth()+1)+"-"+pad2(dt.getDate());
+  return null;
+}
+function hallarCampo(row, re){
+  var keys = Object.keys(row);
+  for (var i=0;i<keys.length;i++){ if (re.test(keys[i])) return row[keys[i]]; }
+  return undefined;
+}
+var CODIGOS_AUSENCIA = ["FALTA","PSG","INC","VACACIONES","SUSPENSIÓN"];
+function esTurnoRealCliente(v){ return /\d/.test(v||""); }
+
+var relojState = { procesando:false, error:"", resultado:null, archivoNombre:"" };
+function resetReloj(){ relojState = { procesando:false, error:"", resultado:null, archivoNombre:"" }; }
+
+function compararConHorario(punchesByClaveDate, nombresVistos){
+  var discrepancias = [], notas = [];
+  periodo.rows.forEach(function(r){
+    if (!r.dias) return;
+    Object.keys(r.dias).sort().forEach(function(fecha){
+      var valor = r.dias[fecha] || "";
+      var tienePunch = !!(punchesByClaveDate[r.clave] && punchesByClaveDate[r.clave][fecha]);
+      if (esTurnoRealCliente(valor) && !tienePunch){
+        discrepancias.push({clave:r.clave, nombre:r.nombre, depto:r.deptoNombre, fecha:fecha, horario:valor, reloj:"Sin checada", tipo:"Programado y no checó"});
+      } else if (CODIGOS_AUSENCIA.indexOf(valor)!==-1 && tienePunch){
+        discrepancias.push({clave:r.clave, nombre:r.nombre, depto:r.deptoNombre, fecha:fecha, horario:valor, reloj:"Hay checada", tipo:"Checó con código de ausencia"});
+      } else if ((valor==="DESCANSO"||valor==="PCG"||valor==="N/A"||valor==="") && tienePunch){
+        notas.push({clave:r.clave, nombre:r.nombre, depto:r.deptoNombre, fecha:fecha, horario:valor||"(sin capturar)", reloj:"Hay checada", tipo:"Posible descanso trabajado (DT) sin capturar"});
+      }
+    });
+  });
+  function ord(a,b){ return a.fecha===b.fecha ? a.nombre.localeCompare(b.nombre,"es") : a.fecha.localeCompare(b.fecha); }
+  discrepancias.sort(ord); notas.sort(ord);
+  var sinMatch = Object.keys(nombresVistos).map(function(n){ return {nombre:n, veces:nombresVistos[n]}; }).sort(function(a,b){ return b.veces-a.veces; });
+  return {discrepancias:discrepancias, notas:notas, sinMatch:sinMatch};
+}
+
+function procesarArchivoReloj(file){
+  if (!periodo || !periodo.rows.length) return;
+  relojState.procesando = true; relojState.error=""; relojState.resultado=null; relojState.archivoNombre=file.name;
+  render();
+  var reader = new FileReader();
+  reader.onload = function(e){
+    try {
+      if (!window.XLSX) throw new Error("sin XLSX");
+      var data = new Uint8Array(e.target.result);
+      var wb = XLSX.read(data, {type:"array", cellDates:true});
+      var roster = periodo.rows.map(function(r){ return {clave:r.clave, nombre:r.nombre}; });
+      var punchesByClaveDate = {};
+      var nombresVistos = {};
+      wb.SheetNames.forEach(function(sheetName){
+        if (/^error$/i.test(sheetName.trim())) return; // hoja de errores del reloj, no checadas válidas
+        var rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], {defval:""});
+        rows.forEach(function(row){
+          var nombreRaw = hallarCampo(row, /s ?name|nombre|^name$/i);
+          var fechaRaw = hallarCampo(row, /fecha|date/i);
+          if (nombreRaw==null || nombreRaw==="") return;
+          var m = matchClaveReloj(nombreRaw, roster);
+          var fecha = parseFechaCelda(fechaRaw);
+          if (!m || m.ignorado){
+            if (!m){ var norm=normalizarNombre(nombreRaw); if (norm) nombresVistos[nombreRaw]=(nombresVistos[nombreRaw]||0)+1; }
+            return;
+          }
+          if (!fecha) return;
+          if (!punchesByClaveDate[m.clave]) punchesByClaveDate[m.clave] = {};
+          punchesByClaveDate[m.clave][fecha] = true;
+        });
+      });
+      relojState.resultado = compararConHorario(punchesByClaveDate, nombresVistos);
+    } catch(err){
+      relojState.error = "No se pudo leer el archivo — revisa que sea el export del reloj checador (.xlsx).";
+    }
+    relojState.procesando = false;
+    render();
+  };
+  reader.onerror = function(){ relojState.error="No se pudo leer el archivo."; relojState.procesando=false; render(); };
+  reader.readAsArrayBuffer(file);
+}
 
 var DEPARTMENTS = {};
 var ADMIN_USERS = [];
@@ -239,7 +384,7 @@ async function cargarHistorial(){
 }
 
 async function cargarPeriodo(){
-  loading = true; loadError=""; render();
+  loading = true; loadError=""; resetReloj(); render();
   try {
     var res = await callFn("getPeriodo", {clave:SESSION.clave, anio:sel.anio, mes:sel.mes, quincena:sel.quincena, slug:sel.slug});
     if (!res || !res.ok){ loadError = (res&&res.error)||"No se pudo cargar."; periodo=null; }
@@ -301,13 +446,15 @@ function exportarCSV(){
   if (!periodo || !periodo.rows.length) return;
   var cols = ["Clave","Nombre","Puesto"];
   if (sel.slug==="todos") cols.push("Departamento");
-  cols.push("Días Periodo","Faltas","PSG","INC","VAC","Días Trabajados","DF","DT","HE","PD","AGUI","Observaciones");
+  cols.push("Días Periodo","Faltas","PSG","INC","VAC","Días Trabajados","DF","DT","HE","PD","AGUI","Observaciones","SD","Sueldo Formal","Complemento","Total Estimado");
   var lines = [cols.join(",")];
   function q(v){ v=String(v==null?"":v); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
+  function qn(v){ return v==null ? "" : v; } // números: nunca entrecomillados, vacío real si no hay dato
   periodo.rows.forEach(function(r){
     var row = [r.clave,r.nombre,r.puesto];
     if (sel.slug==="todos") row.push(r.deptoNombre);
-    row.push(periodo.diasPeriodo,r.faltas,r.psg,r.incEgRt,r.vac,r.diasTrabajados,r.df,r.dt,r.he,r.pd,r.agui,r.observaciones);
+    row.push(periodo.diasPeriodo,r.faltas,r.psg,r.incEgRt,r.vac,r.diasTrabajados,r.df,r.dt,r.he,r.pd,r.agui,r.observaciones,
+      qn(r.sd),qn(r.sueldoFormal),qn(r.complemento),qn(r.totalEstimado));
     lines.push(row.map(q).join(","));
   });
   var blob = new Blob(["﻿"+lines.join("\r\n")], {type:"text/csv;charset=utf-8"});
@@ -384,6 +531,7 @@ function renderTabla(){
   CAMPOS_AUTO.forEach(function(c){ cols.push('<th class="auto-col">'+c[1]+'</th>'); });
   cols.push('<th>Días Trab.</th>');
   CAMPOS_MANUALES.forEach(function(c){ cols.push('<th>'+c[1]+'</th>'); });
+  CAMPOS_MONTO.forEach(function(c){ cols.push('<th class="monto-col">'+c[1]+'</th>'); });
   cols.push('<th class="lcol">Observaciones</th>');
 
   var editable = !periodo.cerrado;
@@ -395,6 +543,7 @@ function renderTabla(){
     CAMPOS_MANUALES.forEach(function(c){
       tds += '<td><input type="number" min="0" step="1" data-f="'+c[0]+'" value="'+(r[c[0]]||0)+'" '+(editable?'':'disabled')+'></td>';
     });
+    CAMPOS_MONTO.forEach(function(c){ tds += '<td class="monto-col computed">'+fmtMoney(r[c[0]])+'</td>'; });
     tds += '<td class="lcol"><input type="text" data-f="observaciones" value="'+esc(r.observaciones||"").replace(/"/g,'&quot;')+'" '+(editable?'':'disabled')+'></td>';
     return '<tr data-row="'+r.clave+'">'+tds+'</tr>';
   }).join("");
@@ -403,17 +552,76 @@ function renderTabla(){
   CAMPOS_AUTO.concat([["diasTrabajados",""]]).concat(CAMPOS_MANUALES).forEach(function(c){
     totales[c[0]] = periodo.rows.reduce(function(a,r){ return a + (r[c[0]]||0); }, 0);
   });
+  // SD no se suma (es una tarifa diaria, no una cantidad) — sueldoFormal,
+  // complemento y totalEstimado sí, tratando null (sin datos de nómina)
+  // como 0 para no romper el total.
+  ["sueldoFormal","complemento","totalEstimado"].forEach(function(k){
+    totales[k] = periodo.rows.reduce(function(a,r){ return a + (r[k]||0); }, 0);
+  });
   var ftds = '<td class="lcol">TOTALES'+(showDepto?'</td><td>':'')+'</td>';
   CAMPOS_AUTO.forEach(function(c){ ftds += '<td class="auto-col">'+totales[c[0]]+'</td>'; });
   ftds += '<td>'+totales.diasTrabajados+'</td>';
   CAMPOS_MANUALES.forEach(function(c){ ftds += '<td>'+totales[c[0]]+'</td>'; });
+  ftds += '<td class="monto-col"></td>';
+  ["sueldoFormal","complemento","totalEstimado"].forEach(function(k){ ftds += '<td class="monto-col">'+fmtMoney(totales[k])+'</td>'; });
   ftds += '<td></td>';
+
+  var nominaWarn = (periodo.nominaOk === false)
+    ? '<div class="nomina-warn">No se pudieron leer los montos de la hoja de nómina en este momento (SD/Sueldo Neto) — se muestran los conteos de incidencias igual, pero las columnas de dinero salen vacías. Intenta recargar en unos minutos.</div>'
+    : "";
 
   return '<div class="table-wrap"><table><thead><tr>'+cols.join("")+'</tr></thead>'+
     '<tbody>'+rows+'</tbody><tfoot><tr>'+ftds+'</tr></tfoot></table></div>'+
+    nominaWarn+
     '<div class="legend"><span><span class="sw" style="background:var(--accent-soft)"></span>Se calcula solo de Horarios (Faltas/PSG/INC/VAC) — para corregirlo, corrige el turno en Horarios.</span>'+
     '<span>Días Trabajados = Días del periodo − Faltas − PSG − INC − VAC.</span>'+
+    '<span><span class="sw" style="background:color-mix(in srgb, var(--teal) 25%, transparent)"></span>'+esc(periodo.estimadoDisclaimer||"Estimado de referencia — el cálculo oficial lo hace el proveedor de nómina.")+'</span>'+
     '<span>Nota: una SUSPENSIÓN marcada en Horarios todavía no resta de Días Trabajados — pendiente para un siguiente paso.</span></div>';
+}
+
+function renderReloj(){
+  if (!periodo) return "";
+  if (periodo.cerrado){
+    return '<h3 style="font-size:1.05rem;">Cruce con reloj checador</h3>'+
+      '<p class="intro" style="margin-top:8px;">Este periodo ya está cerrado — el cruce no está disponible (los conteos quedaron congelados, sin el detalle día a día que hace falta para comparar).</p>';
+  }
+  var head = '<h3 style="font-size:1.05rem;">Cruce con reloj checador</h3>'+
+    '<p class="intro" style="margin-top:8px;">Sube el export del reloj checador (.xlsx) de esta quincena — se compara solo contra lo capturado en Horarios y aquí abajo salen nada más las diferencias.</p>'+
+    '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;">'+
+    '<label class="btn primary" style="display:inline-flex;align-items:center;">'+(relojState.procesando?"Leyendo…":"Elegir archivo")+
+    '<input type="file" id="relojFile" accept=".xlsx,.xls" style="display:none" '+(relojState.procesando?"disabled":"")+'></label>'+
+    (relojState.archivoNombre ? '<span class="save-indicator">'+esc(relojState.archivoNombre)+'</span>' : '')+
+    '</div>';
+  if (relojState.error) head += '<div class="nomina-warn" style="margin-top:12px;">'+esc(relojState.error)+'</div>';
+  if (!relojState.resultado) return head;
+
+  var r = relojState.resultado;
+  var resumen = '<p class="intro" style="margin-top:14px;"><strong>'+r.discrepancias.length+'</strong> diferencia(s) que revisar, <strong>'+r.notas.length+'</strong> nota(s) de posible descanso trabajado'+(r.sinMatch.length? ', '+r.sinMatch.length+' nombre(s) del reloj sin identificar':'')+'.</p>';
+
+  function tablaDif(rows){
+    if (!rows.length) return '<p class="intro">Ninguna.</p>';
+    var trs = rows.map(function(x){
+      return '<tr><td class="lcol"><div class="nombre">'+esc(x.nombre)+'</div><div class="clave">'+esc(x.clave)+'</div></td>'+
+        '<td class="lcol">'+esc(x.depto||"")+'</td>'+
+        '<td>'+esc(x.fecha)+'</td>'+
+        '<td class="lcol">'+esc(x.horario)+'</td>'+
+        '<td class="lcol">'+esc(x.reloj)+'</td>'+
+        '<td class="lcol">'+esc(x.tipo)+'</td></tr>';
+    }).join("");
+    return '<div class="table-wrap"><table><thead><tr><th class="lcol">Colaborador</th><th class="lcol">Depto</th><th>Fecha</th><th class="lcol">Horario dice</th><th class="lcol">Reloj dice</th><th class="lcol">Diferencia</th></tr></thead><tbody>'+trs+'</tbody></table></div>';
+  }
+
+  var sinMatchHtml = "";
+  if (r.sinMatch.length){
+    sinMatchHtml = '<h4 style="font-family:var(--font-body);font-size:.85rem;margin:18px 0 6px;color:var(--ink-faint);">Nombres del reloj sin identificar (revisar a mano)</h4>'+
+      '<ul style="margin:0;padding-left:18px;font-size:.84rem;color:var(--ink-soft);">'+
+      r.sinMatch.map(function(x){ return '<li>'+esc(x.nombre)+' ('+x.veces+' checada'+(x.veces===1?"":"s")+')</li>'; }).join("")+'</ul>';
+  }
+
+  return head+resumen+
+    '<h4 style="font-family:var(--font-body);font-size:.85rem;margin:18px 0 6px;color:var(--rose);">Diferencias a revisar</h4>'+tablaDif(r.discrepancias)+
+    '<h4 style="font-family:var(--font-body);font-size:.85rem;margin:18px 0 6px;color:var(--ink-faint);">Posible descanso trabajado sin capturar</h4>'+tablaDif(r.notas)+
+    sinMatchHtml;
 }
 
 function render(){
@@ -428,9 +636,10 @@ function render(){
     '<button type="button" class="btn '+(periodo&&periodo.cerrado?'':'danger')+'" data-toggle-cerrado="1" '+(periodo?'':'disabled')+'>'+(periodo&&periodo.cerrado?"Reabrir periodo":"Cerrar periodo")+'</button>'+
     '</div></div>';
   app.innerHTML = renderTopbar()+
-    '<div class="panel"><p class="intro">Los conteos de Faltas, PSG, Incapacidad y Vacaciones se leen solos de lo que cada líder ya captura en Horarios — no hay que volver a escribirlos aquí. Lo demás (días festivo trabajado, descanso trabajado, horas extra, prima dominical, aguinaldo en días) se sigue anotando a mano por ahora; los montos en dinero quedan para un siguiente paso.</p>'+
+    '<div class="panel"><p class="intro">Los conteos de Faltas, PSG, Incapacidad y Vacaciones se leen solos de lo que cada líder ya captura en Horarios — no hay que volver a escribirlos aquí. Lo demás (días festivo trabajado, descanso trabajado, horas extra, prima dominical, aguinaldo en días) se sigue anotando a mano. Las columnas de dinero (SD, Sueldo formal, Complemento, Total estimado) son un <strong>estimado de referencia</strong> — el cálculo oficial, con impuestos y deducciones, lo hace el proveedor de nómina.</p>'+
     renderControls()+renderHistorial()+'</div>'+
-    '<div class="panel">'+statusRow+renderTabla()+'</div>';
+    '<div class="panel">'+statusRow+renderTabla()+'</div>'+
+    '<div class="panel">'+renderReloj()+'</div>';
   bindAppEvents();
 }
 
@@ -459,6 +668,10 @@ function bindAppEvents(){
     if (e.target.id==="selAnio") cambiarSel({anio:parseInt(e.target.value,10)});
     else if (e.target.id==="selMes") cambiarSel({mes:parseInt(e.target.value,10)});
     else if (e.target.id==="selSlug") cambiarSel({slug:e.target.value});
+    else if (e.target.id==="relojFile"){
+      var f = e.target.files && e.target.files[0];
+      if (f) procesarArchivoReloj(f);
+    }
     else if (e.target.hasAttribute("data-f")){
       var tr = e.target.closest("tr[data-row]");
       if (tr) scheduleGuardar(tr.getAttribute("data-row"));
