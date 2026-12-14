@@ -332,22 +332,47 @@ exports.getIncidenciasPeriodo = onCall(async (request) => {
       const dias = cerrado ? null : diasDetalle(r.clave, slug, scheduleDocsByKey, fechaInicio, fechaFin, weekStarts);
 
       // Estimado de referencia — el proveedor de nómina calcula el monto
-      // oficial con más detalle (ISR/IMSS/INFONAVIT). Aquí solo:
+      // oficial con más detalle (ISR/IMSS/INFONAVIT). Base:
       //   sueldoFormal = SD × días trabajados
       //   complemento  = (Sueldo Neto pleno − SD × días del periodo),
       //                  reducido en la misma proporción que los días
       //                  trabajados (igual que el sueldo formal, a pedido
       //                  explícito: "se reduce proporcional")
-      //   totalEstimado = sueldoFormal + complemento
+      // Extras — fórmulas tomadas tal cual del archivo real de nómina de
+      // Casa Yuma (pre-nómina que manda Cristian), para que el estimado SÍ
+      // se mueva cuando cambian DF/DT/HE/PD/AGUI/VAC, como se pidió:
+      //   Día Festivo trabajado  = SD × 2 × DF
+      //   Descanso trabajado     = SD × 2 × DT
+      //   Horas extra            = (SD/8) × HE — tarifa sencilla (no
+      //                             doble/triple de ley): así está en el
+      //                             archivo real de Cristian, se replica
+      //                             igual para que coincida con lo que ya
+      //                             calcula el proveedor de nómina.
+      //   Vacaciones              = SD × VAC (repone el día, que ya se
+      //                             restó de Días Trabajados) + 25% de
+      //                             prima vacacional sobre ese monto.
+      //   Prima dominical         = SD × 25% × PD
+      //   Aguinaldo en días       = SD × AGUI (sin multiplicador)
+      //   totalEstimado = sueldoFormal + complemento + todos los extras
       const nom = nominaPrivada[r.clave];
       let sd = null, sueldoNeto = null, sueldoFormal = null, complemento = null, totalEstimado = null;
+      let extraDF = null, extraDT = null, extraHE = null, extraVac = null, extraPD = null, extraAgui = null;
       if (nom && (nom.sd || nom.sueldoNeto)) {
         sd = nom.sd || 0;
         sueldoNeto = nom.sueldoNeto || 0;
         sueldoFormal = sd * diasTrabajados;
         const complementoPleno = Math.max(0, sueldoNeto - sd * diasPeriodo);
         complemento = diasPeriodo > 0 ? complementoPleno * (diasTrabajados / diasPeriodo) : 0;
-        totalEstimado = sueldoFormal + complemento;
+
+        extraDF = sd * 2 * df;
+        extraDT = sd * 2 * dt;
+        extraHE = (sd / 8) * he;
+        const vacPago = sd * vac;
+        extraVac = vacPago + vacPago * 0.25;
+        extraPD = sd * 0.25 * pd;
+        extraAgui = sd * agui;
+
+        totalEstimado = sueldoFormal + complemento + extraDF + extraDT + extraHE + extraVac + extraPD + extraAgui;
       }
 
       rows.push({
@@ -355,6 +380,7 @@ exports.getIncidenciasPeriodo = onCall(async (request) => {
         faltas, psg, incEgRt, vac, df, dt, he, pd, agui, diasTrabajados,
         observaciones: manual.observaciones || "",
         sd, sueldoNeto, sueldoFormal, complemento, totalEstimado,
+        extraDF, extraDT, extraHE, extraVac, extraPD, extraAgui,
         dias,
       });
     });
