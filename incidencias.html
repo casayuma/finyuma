@@ -173,6 +173,52 @@ function fmtMoney(v){
 function todayYM(){ var d=new Date(); return {anio:d.getFullYear(), mes:d.getMonth()+1, quincena: d.getDate()<=15 ? "Q1":"Q2"}; }
 function pad2(x){ return String(x).padStart(2,"0"); }
 
+// Mismas fórmulas que el servidor (ver getIncidenciasPeriodo en
+// functions/index.js) — se replican aquí nada más para que el Total
+// Estimado se actualice al instante mientras se captura DF/DT/HE/PD/AGUI,
+// sin esperar el viaje de red al guardar (que sigue pasando igual, con su
+// debounce, para que quede guardado de verdad).
+function calcularMontos(p){
+  var sd = p.sd, sueldoNeto = p.sueldoNeto;
+  var sueldoFormal = sd * p.diasTrabajados;
+  var complementoPleno = Math.max(0, sueldoNeto - sd * p.diasPeriodo);
+  var complemento = p.diasPeriodo > 0 ? complementoPleno * (p.diasTrabajados / p.diasPeriodo) : 0;
+  var extraDF = sd * 2 * p.df;
+  var extraDT = sd * 2 * p.dt;
+  var extraHE = (sd / 8) * p.he;
+  var vacPago = sd * p.vac;
+  var extraVac = vacPago + vacPago * 0.25;
+  var extraPD = sd * 0.25 * p.pd;
+  var extraAgui = sd * p.agui;
+  var totalEstimado = sueldoFormal + complemento + extraDF + extraDT + extraHE + extraVac + extraPD + extraAgui;
+  return {sueldoFormal:sueldoFormal, complemento:complemento, extraDF:extraDF, extraDT:extraDT, extraHE:extraHE, extraVac:extraVac, extraPD:extraPD, extraAgui:extraAgui, totalEstimado:totalEstimado};
+}
+function actualizarMontosFila(clave){
+  var tr = document.querySelector('tr[data-row="'+clave+'"]');
+  if (!tr || !periodo) return;
+  var row = periodo.rows.find(function(r){ return r.clave===clave; });
+  if (!row || row.sd==null) return; // sin datos de nómina para este colaborador — nada que recalcular
+  var campos = {};
+  CAMPOS_MANUALES.forEach(function(c){
+    var inp = tr.querySelector('[data-f="'+c[0]+'"]');
+    campos[c[0]] = inp ? (parseFloat(inp.value)||0) : 0;
+  });
+  var m = calcularMontos({sd:row.sd, sueldoNeto:row.sueldoNeto, diasPeriodo:periodo.diasPeriodo, diasTrabajados:row.diasTrabajados,
+    df:campos.df, dt:campos.dt, he:campos.he, pd:campos.pd, vac:row.vac, agui:campos.agui});
+  row.sueldoFormal=m.sueldoFormal; row.complemento=m.complemento; row.totalEstimado=m.totalEstimado;
+  row.extraDF=m.extraDF; row.extraDT=m.extraDT; row.extraHE=m.extraHE; row.extraVac=m.extraVac; row.extraPD=m.extraPD; row.extraAgui=m.extraAgui;
+
+  ["sueldoFormal","complemento","totalEstimado"].forEach(function(k){
+    var cell = tr.querySelector('[data-calc="'+k+'"]');
+    if (cell) cell.textContent = fmtMoney(row[k]);
+  });
+  ["sueldoFormal","complemento","totalEstimado"].forEach(function(k){
+    var total = periodo.rows.reduce(function(a,r){ return a + (r[k]||0); }, 0);
+    var footCell = document.querySelector('[data-foot="'+k+'"]');
+    if (footCell) footCell.textContent = fmtMoney(total);
+  });
+}
+
 /* ================= cruce con reloj checador (Stage 5) ================= */
 // Todo corre en el navegador — el archivo del reloj nunca se sube a
 // ningún servidor, solo se lee y se compara aquí mismo contra lo que ya
@@ -544,7 +590,7 @@ function renderTabla(){
     CAMPOS_MANUALES.forEach(function(c){
       tds += '<td><input type="number" min="0" step="1" data-f="'+c[0]+'" value="'+(r[c[0]]||0)+'" '+(editable?'':'disabled')+'></td>';
     });
-    CAMPOS_MONTO.forEach(function(c){ tds += '<td class="monto-col computed">'+fmtMoney(r[c[0]])+'</td>'; });
+    CAMPOS_MONTO.forEach(function(c){ tds += '<td class="monto-col computed" data-calc="'+c[0]+'">'+fmtMoney(r[c[0]])+'</td>'; });
     tds += '<td class="lcol"><input type="text" data-f="observaciones" value="'+esc(r.observaciones||"").replace(/"/g,'&quot;')+'" '+(editable?'':'disabled')+'></td>';
     return '<tr data-row="'+r.clave+'">'+tds+'</tr>';
   }).join("");
@@ -564,7 +610,7 @@ function renderTabla(){
   ftds += '<td>'+totales.diasTrabajados+'</td>';
   CAMPOS_MANUALES.forEach(function(c){ ftds += '<td>'+totales[c[0]]+'</td>'; });
   ftds += '<td class="monto-col"></td>';
-  ["sueldoFormal","complemento","totalEstimado"].forEach(function(k){ ftds += '<td class="monto-col">'+fmtMoney(totales[k])+'</td>'; });
+  ["sueldoFormal","complemento","totalEstimado"].forEach(function(k){ ftds += '<td class="monto-col" data-foot="'+k+'">'+fmtMoney(totales[k])+'</td>'; });
   ftds += '<td></td>';
 
   var nominaWarn = (periodo.nominaOk === false)
@@ -676,13 +722,13 @@ function bindAppEvents(){
     }
     else if (e.target.hasAttribute("data-f")){
       var tr = e.target.closest("tr[data-row]");
-      if (tr) scheduleGuardar(tr.getAttribute("data-row"));
+      if (tr){ var clave = tr.getAttribute("data-row"); actualizarMontosFila(clave); scheduleGuardar(clave); }
     }
   };
   app.oninput = function(e){
     if (e.target.hasAttribute("data-f")){
       var tr = e.target.closest("tr[data-row]");
-      if (tr) scheduleGuardar(tr.getAttribute("data-row"));
+      if (tr){ var clave = tr.getAttribute("data-row"); actualizarMontosFila(clave); scheduleGuardar(clave); }
     }
   };
 }
