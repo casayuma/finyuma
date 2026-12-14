@@ -76,7 +76,21 @@ textarea{min-height:140px;resize:vertical}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 #gate{position:fixed;inset:0;background:var(--blue);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100}
 #gate .box{max-width:360px;width:100%;text-align:center}
-@media(max-width:600px){.row{grid-template-columns:1fr}.kv{grid-template-columns:1fr}}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.col h4{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--cactus);margin:0 0 8px;display:flex;justify-content:space-between}
+.card{background:#fff;border:1px solid var(--line);border-left:4px solid var(--line);border-radius:3px;padding:10px 11px;margin-bottom:8px;cursor:pointer;font-size:12.5px}
+.card:hover{border-color:var(--blue)}
+.card .t{font-weight:600;font-size:13px}.card .m{color:var(--cactus);font-size:11.5px;margin-top:2px}
+.card.late{border-left-color:var(--bad);background:#fdf3f5}
+.tag{display:inline-block;font-size:10px;padding:1px 7px;border-radius:20px;background:var(--wool);margin-top:5px}
+.tag.bad{background:#f2d6dc;color:var(--bad)}.tag.ok{background:#dcebdf;color:var(--ok)}
+.imp{border:1px solid var(--line);border-radius:3px;padding:14px;background:#fbfaf5}
+.steps{display:flex;gap:4px;margin:8px 0 12px;flex-wrap:wrap}
+.steps span{font-size:10.5px;padding:4px 9px;border-radius:20px;background:#eee;color:#888}
+.steps span.on{background:var(--blue);color:#fff}.steps span.done{background:#dcebdf;color:var(--ok)}
+.chips.sm .chip{padding:6px 11px;font-size:12px}
+@media(max-width:800px){.board{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.board{grid-template-columns:1fr}.row{grid-template-columns:1fr}.kv{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -107,6 +121,7 @@ textarea{min-height:140px;resize:vertical}
   <div class="tabs">
     <button id="tNueva" class="on" onclick="tab('nueva')">Nueva solicitud</button>
     <button id="tLista" onclick="tab('lista')">Solicitudes <span id="cnt" class="badge hidden"></span></button>
+    <button id="tImp" onclick="tab('imp')">Impresión <span id="cntImp" class="badge hidden"></span></button>
   </div>
 
   <!-- ===== NUEVA ===== -->
@@ -151,6 +166,13 @@ textarea{min-height:140px;resize:vertical}
       <input id="q" placeholder="Buscar…" oninput="render()">
     </div>
     <div id="lista"></div>
+  </section>
+
+  <!-- ===== IMPRESIÓN ===== -->
+  <section id="vImp" class="hidden">
+    <div class="rule" style="border-color:var(--blue);background:#eef5f5;color:var(--ink)"><b>¿Cómo funciona?</b> El líder aprueba el diseño y pide la impresión con sus especificaciones → <b>Compras</b> la manda a imprenta y pone fecha estimada → te avisamos por Google Chat en cada paso hasta que se entrega.</div>
+    <div class="bar"><input id="qImp" placeholder="Buscar impresión…" oninput="renderImp()"></div>
+    <div class="board" id="board"></div>
   </section>
 </main>
 
@@ -251,10 +273,11 @@ function diasA(f){return Math.round((new Date(f.slice(0,10)+'T12:00')-new Date(h
 
 async function cargar(){
   try{DATA=await api({accion:'mk_list'});}catch(e){lista.innerHTML=`<div class="empty">${e.message}</div>`;return;}
-  if(DATA.yo.mk&&!sessionStorage.getItem('mkTab')){sessionStorage.setItem('mkTab',1);tab('lista');}
-  armarFiltros();render();if(ABIERTA)abrir(ABIERTA);
+  DATA.impresiones=DATA.impresiones||[];
+  if(!sessionStorage.getItem('mkTab')){sessionStorage.setItem('mkTab',1);if(DATA.yo.compras)tab('imp');else if(DATA.yo.mk)tab('lista');}
+  armarFiltros();render();renderImp();if(ABIERTA)abrir(ABIERTA);
 }
-function tab(t){vNueva.classList.toggle('hidden',t!=='nueva');vLista.classList.toggle('hidden',t!=='lista');tNueva.classList.toggle('on',t==='nueva');tLista.classList.toggle('on',t==='lista');}
+function tab(t){[['nueva',vNueva,tNueva],['lista',vLista,tLista],['imp',vImp,tImp]].forEach(([k,v,b])=>{v.classList.toggle('hidden',t!==k);b.classList.toggle('on',t===k);});if(t==='imp')renderImp();}
 
 // ===== Formulario =====
 function elegirTipo(el,t){document.querySelectorAll('#fTipo .chip').forEach(c=>c.classList.remove('on'));el.classList.add('on');TIPO=t;fTipoOtro.classList.toggle('hidden',t!=='Otro');}
@@ -340,10 +363,11 @@ function abrir(id){
     <div class="sec"><h3>Entregas</h3>${vers.length?vers.map((v,i)=>`<div class="ver ${i===0?'last':''}"><b>v${v}</b>${i===0?' · última':''} — ${ents.filter(a=>+a.Version===v).map(link).join(', ')}
         ${ents.find(a=>+a.Version===v).Nota?`<div style="font-size:12px;color:var(--cactus)">${esc(ents.find(a=>+a.Version===v).Nota)}</div>`:''}</div>`).join(''):'<small>Aún no hay entregas.</small>'}
       ${esMk?`<div class="actions"><button class="btn mk sm" onclick="subir('entrega')">↑ Subir entrega v${(vers[0]||0)+1}</button></div>`:''}</div>
+    ${seccionImpresion(s,vers.length>0)}
     <div class="sec" id="zona"></div>
-    <div class="sec"><h3>Acciones</h3><textarea id="cTxt" style="min-height:70px" placeholder="Comentario (obligatorio para pedir cambios)"></textarea>
+    <div class="sec ${yo.compras&&!esMk&&s.Area!==yo.depto&&s.SolicitanteId!==S.id?'hidden':''}"><h3>Acciones</h3><textarea id="cTxt" style="min-height:70px" placeholder="Comentario (obligatorio para pedir cambios)"></textarea>
       <div class="actions">
-        ${!esMk&&s.Estado==='En revisión'?`<button class="btn sm" style="background:var(--ok)" onclick="resp('aprobar')">✓ Aprobar entrega</button><button class="btn sm" style="background:var(--bad)" onclick="resp('cambios')">Pedir cambios</button>`:''}
+        ${!esMk&&s.Estado==='En revisión'?`<button class="btn sm" style="background:var(--ok)" onclick="preguntarImpresion()">✓ Aprobar entrega</button><button class="btn sm" style="background:var(--bad)" onclick="resp('cambios')">Pedir cambios</button>`:''}
         <button class="btn ghost sm" onclick="resp('comentar')">Comentar</button>
         ${esMk?`<select id="cEst" style="width:auto;padding:7px">${ESTADOS.map(e=>`<option ${e===s.Estado?'selected':''}>${e}</option>`).join('')}</select><button class="btn sm" onclick="cambiarEstado()">Cambiar estado</button>`:''}
       </div><div class="msg" id="mDet"></div></div>
@@ -374,6 +398,123 @@ async function cambiarEstado(){
   mDet.className='msg';mDet.textContent='Guardando…';
   try{await api({accion:'mk_estado',solId:ABIERTA,estado:cEst.value,comentario:cTxt.value.trim()});await cargar();}
   catch(e){mDet.className='msg err';mDet.textContent=e.message;}
+}
+// ===== IMPRESIÓN =====
+const IMP_EST=['Por imprimir','En imprenta','Lista para entregar','Entregada'];
+const OPC={tamano:['Carta','A4','Media carta','Tabloide','Tarjeta','Otro'],papel:['Bond','Opalina','Couché','Cartulina','Adhesivo','Lona / Vinil','Otro'],
+  caras:['Una cara','Doble cara'],color:['Color','Blanco y negro'],acabado:['Corte','Laminado','Doblez','Engargolado','Enmicado']};
+function chipsHTML(k,multi){return `<div class="chips sm" id="o_${k}" data-multi="${multi?1:0}">`+OPC[k].map(o=>`<button type="button" class="chip" onclick="pick(this,'${k}')">${o}</button>`).join('')+`</div>`+(OPC[k].includes('Otro')?`<input id="o_${k}_otro" class="hidden" style="margin-top:6px" placeholder="¿Cuál?">`:'');}
+function pick(el,k){const g=document.getElementById('o_'+k);if(g.dataset.multi!=='1')g.querySelectorAll('.chip').forEach(c=>c!==el&&c.classList.remove('on'));el.classList.toggle('on');
+  const otro=document.getElementById('o_'+k+'_otro');if(otro)otro.classList.toggle('hidden',!(el.textContent==='Otro'&&el.classList.contains('on')));}
+function val(k){const on=[...document.querySelectorAll('#o_'+k+' .chip.on')].map(c=>c.textContent);const otro=document.getElementById('o_'+k+'_otro');
+  return on.map(v=>v==='Otro'&&otro?('Otro: '+otro.value.trim()):v).join(', ');}
+function impDe(id){return DATA.impresiones.filter(r=>r.SolicitudID===id).sort((a,b)=>String(b.Creada).localeCompare(String(a.Creada)));}
+function impAbierta(id){return impDe(id).find(r=>!['Entregada','Cancelada'].includes(r.Estado));}
+function puedeImp(){const y=DATA.yo;return y.compras||y.mk||y.admin;}
+function atrasada(r){if(['Entregada','Cancelada'].includes(r.Estado))return false;const ref=r.FechaEstimada||r.FechaRequerida;return ref&&diasA(String(ref))<0;}
+
+function preguntarImpresion(){
+  zona.innerHTML=`<div class="imp"><h3>¿Este diseño se va a imprimir?</h3>
+    <div class="actions"><button class="btn sm" onclick="formImpresion(true)">🖨 Sí, aprobar y mandar a imprimir</button>
+    <button class="btn ghost sm" onclick="resp('aprobar')">No, solo digital — aprobar</button></div></div>`;
+  zona.scrollIntoView({behavior:'smooth',block:'center'});
+}
+function formImpresion(conAprobacion){
+  zona.innerHTML=`<div class="imp"><h3>🖨 Especificaciones de impresión</h3>
+    <div class="row"><div class="fld"><label>Cantidad</label><input id="iCant" type="number" min="1" inputmode="numeric" placeholder="Ej. 50"></div>
+      <div class="fld"><label>¿Para cuándo?</label><input id="iFecha" type="date" min="${hoyISO()}"></div></div>
+    <div class="fld"><label>Tamaño</label>${chipsHTML('tamano')}</div>
+    <div class="fld"><label>Papel</label>${chipsHTML('papel')}</div>
+    <div class="row"><div class="fld"><label>Caras</label>${chipsHTML('caras')}</div><div class="fld"><label>Tinta</label>${chipsHTML('color')}</div></div>
+    <div class="fld"><label>Acabado (opcional, puedes elegir varios)</label>${chipsHTML('acabado',true)}</div>
+    <div class="row"><div class="fld"><label>Entregar a</label><input id="iEntregar" value="${esc(S.nombre)}"></div>
+      <div class="fld"><label>Notas para Compras (opcional)</label><input id="iNotas" placeholder="Ej. dónde se coloca, urgencia…"></div></div>
+    <small>Se manda a imprimir la <b>última versión entregada</b> por Marketing.</small>
+    <div class="actions"><button class="btn" id="bImp" onclick="enviarImpresion(${conAprobacion?1:0})">${conAprobacion?'Aprobar y mandar a imprimir':'Mandar a imprimir'}</button></div>
+    <div class="msg" id="mImp"></div></div>`;
+  zona.scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function enviarImpresion(conAprobacion){
+  const d={cantidad:+iCant.value,fechaRequerida:iFecha.value,tamano:val('tamano'),papel:val('papel'),caras:val('caras'),color:val('color'),acabado:val('acabado'),entregarA:iEntregar.value.trim(),notas:iNotas.value.trim()};
+  mImp.className='msg err';
+  if(!(d.cantidad>0))return mImp.textContent='Pon la cantidad.';
+  if(!d.fechaRequerida)return mImp.textContent='Elige para cuándo.';
+  for(const [k,n] of [['tamano','el tamaño'],['papel','el papel'],['caras','una o dos caras'],['color','color o blanco y negro']])
+    if(!d[k]||/Otro: $/.test(d[k]))return mImp.textContent='Elige '+n+'.';
+  bImp.disabled=true;mImp.className='msg';mImp.textContent='Enviando a Compras…';
+  try{
+    if(conAprobacion)await api({accion:'mk_responder',solId:ABIERTA,tipo:'aprobar',comentario:cTxt.value});
+    const j=await api({accion:'mk_imp_crear',solId:ABIERTA,datos:d});
+    mImp.className='msg ok';mImp.textContent='✓ '+j.id+' enviada a Compras. Te avisamos por Chat.';
+    await cargar();
+  }catch(e){mImp.className='msg err';mImp.textContent=e.message;bImp.disabled=false;}
+}
+function pasos(r){const i=IMP_EST.indexOf(r.Estado);return `<div class="steps">`+IMP_EST.map((e,j)=>`<span class="${j<i?'done':j===i?'on':''}">${j<i?'✓ ':''}${e}</span>`).join('')+`</div>`;}
+function seccionImpresion(s,hayEntrega){
+  const L=impDe(s.ID),r=impAbierta(s.ID);
+  let h='<div class="sec"><h3>🖨 Impresión</h3>';
+  if(!L.length){
+    if(s.Estado==='Aprobada'&&hayEntrega)h+=`<div class="actions"><button class="btn sm" onclick="formImpresion(false)">🖨 Mandar a imprimir</button></div>`;
+    else h+='<small>Cuando apruebes el diseño podrás mandarlo a imprimir.</small>';
+    return h+'</div>';
+  }
+  L.forEach(x=>{
+    const late=atrasada(x);
+    h+=`<div class="imp" style="margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${x.ImpID}</b><span class="tag ${x.Estado==='Entregada'?'ok':late?'bad':''}">${late?'⚠ Atrasada · ':''}${x.Estado}</span></div>
+      ${x.Estado!=='Cancelada'?pasos(x):''}
+      <div class="kv"><b>Pedido</b><span>${x.Cantidad} pzs · ${esc(x.Tamano)} · ${esc(x.Papel)} · ${esc(x.Caras)} · ${esc(x.Color)}${x.Acabado?' · '+esc(x.Acabado):''}</span>
+        <b>Para</b><span>${String(x.FechaRequerida).slice(0,10)}</span>
+        <b>Estimada</b><span>${x.FechaEstimada?String(x.FechaEstimada).slice(0,10):'<i style="color:var(--cactus)">Compras aún no la confirma</i>'}</span>
+        <b>Responsable</b><span>${esc(x.Responsable||'Compras')}</span><b>Entregar a</b><span>${esc(x.EntregarA)}</span>
+        ${x.Notas?`<b>Notas</b><span>${esc(x.Notas)}</span>`:''}
+        ${x.ArchivoUrl?`<b>Archivo</b><a href="${url(x.ArchivoUrl)}" target="_blank" rel="noopener">Abrir archivo a imprimir</a>`:''}</div>
+      ${puedeImp()&&x===r?accionesCompras(x):''}
+      <details style="margin-top:8px"><summary style="font-size:11.5px;color:var(--cactus);cursor:pointer">Historial</summary><div class="hist" style="white-space:pre-line;margin-top:6px">${esc(x.Historial)}</div></details>
+    </div>`;
+  });
+  if(!r&&s.Estado==='Aprobada')h+=`<div class="actions"><button class="btn ghost sm" onclick="formImpresion(false)">🖨 Pedir otra impresión</button></div>`;
+  return h+'</div>';
+}
+function accionesCompras(x){
+  const sig={'Por imprimir':`<input id="cFechaEst" type="date" min="${hoyISO()}" style="width:auto"> <button class="btn sm" onclick="avanzar('${x.ImpID}','En imprenta')">Mandar a imprenta</button>`,
+    'En imprenta':`<button class="btn sm" onclick="avanzar('${x.ImpID}','Lista para entregar')">📦 Lista para entregar</button>`,
+    'Lista para entregar':`<button class="btn sm" style="background:var(--ok)" onclick="avanzar('${x.ImpID}','Entregada')">✅ Entregada</button>`}[x.Estado]||'';
+  return `<div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)">
+    <div style="font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--cactus);margin-bottom:6px">Compras</div>
+    ${x.Estado==='Por imprimir'?'<small style="display:block;margin-bottom:6px">Fecha estimada de entrega:</small>':''}
+    <div class="actions" style="margin-top:0;align-items:center">${sig}
+      <button class="btn ghost sm" onclick="avanzar('${x.ImpID}','Cancelada')">Cancelar</button></div>
+    <input id="cNotaImp" style="margin-top:8px" placeholder="Nota (opcional): imprenta, costo, motivo…"><div class="msg" id="mCompras"></div></div>`;
+}
+async function avanzar(impId,estado){
+  const nota=(document.getElementById('cNotaImp')||{}).value||'';
+  const fe=(document.getElementById('cFechaEst')||{}).value||'';
+  mCompras.className='msg err';
+  if(estado==='En imprenta'&&!fe)return mCompras.textContent='Pon la fecha estimada de entrega.';
+  if(estado==='Cancelada'&&!nota.trim())return mCompras.textContent='Escribe en la nota por qué se cancela.';
+  mCompras.className='msg';mCompras.textContent='Guardando y avisando por Chat…';
+  try{await api({accion:'mk_imp_estado',impId,estado,fechaEstimada:fe,nota:nota.trim()});await cargar();}
+  catch(e){mCompras.className='msg err';mCompras.textContent=e.message;}
+}
+function renderImp(){
+  if(!window.board)return;
+  const q=(qImp.value||'').toLowerCase();
+  let L=DATA.impresiones.filter(r=>r.Estado!=='Cancelada');
+  L=L.filter(r=>r.Estado!=='Entregada'||diasA(String(r.Entregada||r.Actualizada).slice(0,10))>=-30);
+  if(q)L=L.filter(r=>[r.ImpID,r.SolicitudID,r.Area,r.Solicitante,r.Papel,r.Tamano].join(' ').toLowerCase().includes(q));
+  const tipo=id=>(DATA.solicitudes.find(s=>s.ID===id)||{}).Tipo||'';
+  board.innerHTML=IMP_EST.map(e=>{
+    const C=L.filter(r=>r.Estado===e).sort((a,b)=>String(a.FechaEstimada||a.FechaRequerida).localeCompare(String(b.FechaEstimada||b.FechaRequerida)));
+    return `<div class="col"><h4><span>${e}</span><span>${C.length}</span></h4>`+(C.length?C.map(r=>{
+      const late=atrasada(r),ref=String(r.FechaEstimada||r.FechaRequerida).slice(0,10);
+      return `<div class="card ${late?'late':''}" onclick="abrir('${r.SolicitudID}')"><div class="t">${esc(tipo(r.SolicitudID))} · ${esc(r.Area)}</div>
+        <div class="m">${r.ImpID} · ${r.Cantidad} pzs · ${esc(r.Tamano)} · ${esc(r.Papel)}</div>
+        <span class="tag ${late?'bad':''}">${late?'⚠ Atrasada · ':''}${r.Estado==='Entregada'?'Entregada':(r.FechaEstimada?'Estimada ':'Para ')+ref}</span></div>`;
+    }).join(''):'<div class="m" style="font-size:11.5px;color:#b9b096">—</div>')+'</div>';
+  }).join('');
+  const n=DATA.yo.compras?DATA.impresiones.filter(r=>r.Estado==='Por imprimir').length:DATA.impresiones.filter(r=>!['Entregada','Cancelada'].includes(r.Estado)).length;
+  cntImp.textContent=n;cntImp.classList.toggle('hidden',!n);
 }
 function url(x){return /^https?:\/\//i.test(String(x||''))?esc(x):'#';}
 function esc(t){return String(t??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));}
