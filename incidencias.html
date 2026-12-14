@@ -446,7 +446,8 @@ function exportarCSV(){
   if (!periodo || !periodo.rows.length) return;
   var cols = ["Clave","Nombre","Puesto"];
   if (sel.slug==="todos") cols.push("Departamento");
-  cols.push("Días Periodo","Faltas","PSG","INC","VAC","Días Trabajados","DF","DT","HE","PD","AGUI","Observaciones","SD","Sueldo Formal","Complemento","Total Estimado");
+  cols.push("Días Periodo","Faltas","PSG","INC","VAC","Días Trabajados","DF","DT","HE","PD","AGUI","Observaciones",
+    "SD","Sueldo Formal","Complemento","Extra DF","Extra DT","Extra HE","Extra Vacaciones+Prima","Extra Prima Dom","Extra Aguinaldo","Total Estimado");
   var lines = [cols.join(",")];
   function q(v){ v=String(v==null?"":v); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
   function qn(v){ return v==null ? "" : v; } // números: nunca entrecomillados, vacío real si no hay dato
@@ -454,7 +455,7 @@ function exportarCSV(){
     var row = [r.clave,r.nombre,r.puesto];
     if (sel.slug==="todos") row.push(r.deptoNombre);
     row.push(periodo.diasPeriodo,r.faltas,r.psg,r.incEgRt,r.vac,r.diasTrabajados,r.df,r.dt,r.he,r.pd,r.agui,r.observaciones,
-      qn(r.sd),qn(r.sueldoFormal),qn(r.complemento),qn(r.totalEstimado));
+      qn(r.sd),qn(r.sueldoFormal),qn(r.complemento),qn(r.extraDF),qn(r.extraDT),qn(r.extraHE),qn(r.extraVac),qn(r.extraPD),qn(r.extraAgui),qn(r.totalEstimado));
     lines.push(row.map(q).join(","));
   });
   var blob = new Blob(["﻿"+lines.join("\r\n")], {type:"text/csv;charset=utf-8"});
@@ -576,6 +577,7 @@ function renderTabla(){
     '<div class="legend"><span><span class="sw" style="background:var(--accent-soft)"></span>Se calcula solo de Horarios (Faltas/PSG/INC/VAC) — para corregirlo, corrige el turno en Horarios.</span>'+
     '<span>Días Trabajados = Días del periodo − Faltas − PSG − INC − VAC.</span>'+
     '<span><span class="sw" style="background:color-mix(in srgb, var(--teal) 25%, transparent)"></span>'+esc(periodo.estimadoDisclaimer||"Estimado de referencia — el cálculo oficial lo hace el proveedor de nómina.")+'</span>'+
+    '<span>Total Estimado ya se mueve con DF, DT, HE, PD, VAC y AGUI (fórmulas tomadas del archivo real de nómina) — descárgalo en el CSV para ver el desglose de cada extra.</span>'+
     '<span>Nota: una SUSPENSIÓN marcada en Horarios todavía no resta de Días Trabajados — pendiente para un siguiente paso.</span></div>';
 }
 
