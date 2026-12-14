@@ -158,8 +158,12 @@ var ADMIN_CLAVES = ["CY001","CY070"]; // misma lista que ADMIN_CLAVES en horario
 var SLUGS = ["administracion","restaurante","cocina","mantenimiento","amadellaves","recepcion"];
 var DEPT_NAMES = {administracion:"Administración",restaurante:"Restaurante",cocina:"Cocina",mantenimiento:"Mantenimiento",amadellaves:"Ama de Llaves",recepcion:"Recepción"};
 var MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
-var CAMPOS_MANUALES = [["df","DF"],["dt","DT"],["he","HE"],["pd","PD"],["agui","AGUI"]];
-var CAMPOS_AUTO = [["faltas","Faltas"],["psg","PSG"],["incEgRt","INC"],["vac","VAC"]];
+var CAMPOS_MANUALES = [["dt","DT"],["he","HE"],["agui","AGUI"]];
+// DF (día festivo trabajado) y PD (domingo trabajado) ya se derivan solos
+// de Horarios — si ese día tiene un horario real capturado (no DESCANSO,
+// FALTA, etc.) y cae en un día de descanso obligatorio (Art. 74 LFT) o en
+// domingo, ya cuentan aquí. No hace falta anotarlos a mano.
+var CAMPOS_AUTO = [["faltas","Faltas"],["psg","PSG"],["incEgRt","INC"],["vac","VAC"],["df","DF"],["pd","PD"]];
 // Estimado de sueldo (Stage 4) — SD × Días Trabajados + complemento informal,
 // calculado en el servidor (ver getIncidenciasPeriodo en functions/index.js).
 // Es solo de referencia: el cálculo oficial lo hace el proveedor de nómina.
@@ -204,7 +208,7 @@ function actualizarMontosFila(clave){
     campos[c[0]] = inp ? (parseFloat(inp.value)||0) : 0;
   });
   var m = calcularMontos({sd:row.sd, sueldoNeto:row.sueldoNeto, diasPeriodo:periodo.diasPeriodo, diasTrabajados:row.diasTrabajados,
-    df:campos.df, dt:campos.dt, he:campos.he, pd:campos.pd, vac:row.vac, agui:campos.agui});
+    df:row.df, dt:campos.dt, he:campos.he, pd:row.pd, vac:row.vac, agui:campos.agui});
   row.sueldoFormal=m.sueldoFormal; row.complemento=m.complemento; row.totalEstimado=m.totalEstimado;
   row.extraDF=m.extraDF; row.extraDT=m.extraDT; row.extraHE=m.extraHE; row.extraVac=m.extraVac; row.extraPD=m.extraPD; row.extraAgui=m.extraAgui;
 
@@ -620,7 +624,7 @@ function renderTabla(){
   return '<div class="table-wrap"><table><thead><tr>'+cols.join("")+'</tr></thead>'+
     '<tbody>'+rows+'</tbody><tfoot><tr>'+ftds+'</tr></tfoot></table></div>'+
     nominaWarn+
-    '<div class="legend"><span><span class="sw" style="background:var(--accent-soft)"></span>Se calcula solo de Horarios (Faltas/PSG/INC/VAC) — para corregirlo, corrige el turno en Horarios.</span>'+
+    '<div class="legend"><span><span class="sw" style="background:var(--accent-soft)"></span>Se calcula solo de Horarios (Faltas/PSG/INC/VAC/DF/PD) — para corregirlo, corrige el turno en Horarios.</span>'+
     '<span>Días Trabajados = Días del periodo − Faltas − PSG − INC − VAC.</span>'+
     '<span><span class="sw" style="background:color-mix(in srgb, var(--teal) 25%, transparent)"></span>'+esc(periodo.estimadoDisclaimer||"Estimado de referencia — el cálculo oficial lo hace el proveedor de nómina.")+'</span>'+
     '<span>Total Estimado ya se mueve con DF, DT, HE, PD, VAC y AGUI (fórmulas tomadas del archivo real de nómina) — descárgalo en el CSV para ver el desglose de cada extra.</span>'+
@@ -684,7 +688,7 @@ function render(){
     '<button type="button" class="btn '+(periodo&&periodo.cerrado?'':'danger')+'" data-toggle-cerrado="1" '+(periodo?'':'disabled')+'>'+(periodo&&periodo.cerrado?"Reabrir periodo":"Cerrar periodo")+'</button>'+
     '</div></div>';
   app.innerHTML = renderTopbar()+
-    '<div class="panel"><p class="intro">Los conteos de Faltas, PSG, Incapacidad y Vacaciones se leen solos de lo que cada líder ya captura en Horarios — no hay que volver a escribirlos aquí. Lo demás (días festivo trabajado, descanso trabajado, horas extra, prima dominical, aguinaldo en días) se sigue anotando a mano. Las columnas de dinero (SD, Sueldo formal, Complemento, Total estimado) son un <strong>estimado de referencia</strong> — el cálculo oficial, con impuestos y deducciones, lo hace el proveedor de nómina.</p>'+
+    '<div class="panel"><p class="intro">Los conteos de Faltas, PSG, Incapacidad, Vacaciones, Día Festivo trabajado y Prima Dominical se leen solos de lo que cada líder ya captura en Horarios — basta con poner el horario real de cada día, no hay que anotar nada aparte. Lo que sigue siendo a mano (porque Horarios no lo distingue solo): descanso trabajado, horas extra y aguinaldo en días. Las columnas de dinero (SD, Sueldo formal, Complemento, Total estimado) son un <strong>estimado de referencia</strong> — el cálculo oficial, con impuestos y deducciones, lo hace el proveedor de nómina.</p>'+
     renderControls()+renderHistorial()+'</div>'+
     '<div class="panel">'+statusRow+renderTabla()+'</div>'+
     '<div class="panel">'+renderReloj()+'</div>';
