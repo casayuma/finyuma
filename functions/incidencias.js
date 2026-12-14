@@ -8,12 +8,17 @@
 // de cada código. Así administración ya no pide un archivo aparte: solo
 // entra aquí y descarga lo que los líderes ya capturaron.
 //
+// Día Festivo trabajado (DF) y Prima Dominical (PD) TAMBIÉN se derivan
+// solos de Horarios (no hace falta capturarlos a mano): si el horario de
+// ese día es un turno real (trae un horario tipo "07:00 - 15:00", no un
+// código como DESCANSO/FALTA/etc.) y ese día cae en un día de descanso
+// obligatorio (Art. 74 LFT) o en domingo, cuenta como DF o PD
+// respectivamente — ver festivosLFT() y tallyAuto() más abajo.
+//
 // Lo que SÍ sigue siendo captura manual (todavía no hay de dónde
-// derivarlo solo): Días Festivo trabajado (DF), Descanso trabajado (DT),
-// Horas extra (HE), Prima dominical (PD) y Aguinaldo en días (AGUI). Y
-// todo lo que es dinero (sueldo, bono, préstamos...) se deja para un
-// siguiente paso — ahí ni siquiera tenemos el sueldo mensual de cada
-// quien, a propósito (ver nota de privacidad en nomina.js).
+// derivarlo solo, porque Horarios no distingue "trabajó su descanso" ni
+// cuántas horas de más hizo): Descanso trabajado (DT), Horas extra (HE) y
+// Aguinaldo en días (AGUI).
 //
 // Nota conocida y no resuelta aquí: SUSPENSIÓN (suspensión disciplinaria,
 // sin goce) no tiene columna propia — igual que en el Excel original de
@@ -90,11 +95,55 @@ function esVacante(clave) {
   return String(clave || "").indexOf("VAC-") === 0;
 }
 
+// Un horario real siempre trae dígitos (p.ej. "07:00 - 15:00"); los
+// códigos especiales (DESCANSO, FALTA, VACACIONES...) no. Igual que
+// esTurno() en horarios.html/incidencias.html.
+const ES_TURNO_RE = /\d/;
+function esTurnoAuto(v) {
+  return ES_TURNO_RE.test(v || "");
+}
+
+// n-ésimo "weekday" (0=domingo..6=sábado) de un mes dado, como fecha ISO.
+function nthWeekdayOfMonth(anio, mes, weekday, n) {
+  const first = new Date(Date.UTC(anio, mes - 1, 1));
+  const firstWeekday = first.getUTCDay();
+  let diff = weekday - firstWeekday;
+  if (diff < 0) diff += 7;
+  const day = 1 + diff + (n - 1) * 7;
+  return `${anio}-${pad2(mes)}-${pad2(day)}`;
+}
+
+// Días de descanso obligatorio del Art. 74 LFT para un año dado (fechas
+// ISO). No incluye la fracción excepcional del "1o. de diciembre de cada
+// seis años" (transmisión del Poder Ejecutivo Federal) — ocurre una vez
+// por sexenio (la próxima hacia 2030) y no afecta ninguna quincena actual;
+// si alguna vez hace falta, se agrega aquí.
+function festivosLFT(anio) {
+  return [
+    `${anio}-01-01`, // 1 de enero
+    nthWeekdayOfMonth(anio, 2, 1, 1), // primer lunes de febrero (conmemora el 5 de febrero)
+    nthWeekdayOfMonth(anio, 3, 1, 3), // tercer lunes de marzo (conmemora el 21 de marzo)
+    `${anio}-05-01`, // 1 de mayo
+    `${anio}-09-16`, // 16 de septiembre
+    nthWeekdayOfMonth(anio, 11, 1, 3), // tercer lunes de noviembre (conmemora el 20 de noviembre)
+    `${anio}-12-25`, // 25 de diciembre
+  ];
+}
+
+function esDomingo(fechaISO) {
+  const [y, m, d] = fechaISO.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay() === 0;
+}
+
 // Cuenta, para un colaborador de un departamento dado, cuántos días de
 // cada código especial tuvo DENTRO del rango exacto del periodo (no de
-// toda la semana del documento) usando los schedules ya traídos.
-function tallyAuto(clave, slug, scheduleDocsByKey, fechaInicio, fechaFin, weekStarts) {
-  const out = { faltas: 0, psg: 0, incEgRt: 0, vac: 0 };
+// toda la semana del documento) usando los schedules ya traídos. También
+// cuenta DF (día festivo trabajado) y PD (domingo trabajado) cuando ese
+// día tiene un horario real capturado — no hace falta que el líder marque
+// nada especial, basta con que ponga el horario normal de ese día.
+function tallyAuto(clave, slug, scheduleDocsByKey, fechaInicio, fechaFin, weekStarts, anio) {
+  const out = { faltas: 0, psg: 0, incEgRt: 0, vac: 0, df: 0, pd: 0 };
+  const festivos = anio ? festivosLFT(anio) : [];
   weekStarts.forEach((ws) => {
     const doc = scheduleDocsByKey[slug + "__" + ws];
     if (!doc) return;
@@ -102,8 +151,13 @@ function tallyAuto(clave, slug, scheduleDocsByKey, fechaInicio, fechaFin, weekSt
     for (let i = 0; i < 7; i++) {
       const fecha = addDaysISO(ws, i);
       if (fecha < fechaInicio || fecha > fechaFin) continue;
-      const field = AUTO_FIELD_BY_CODE[arr[i]];
+      const valor = arr[i];
+      const field = AUTO_FIELD_BY_CODE[valor];
       if (field) out[field]++;
+      if (esTurnoAuto(valor)) {
+        if (festivos.indexOf(fecha) !== -1) out.df++;
+        if (esDomingo(fecha)) out.pd++;
+      }
     }
   });
   return out;
@@ -131,5 +185,5 @@ function diasDetalle(clave, slug, scheduleDocsByKey, fechaInicio, fechaFin, week
 
 module.exports = {
   SLUGS, n, daysInMonth, periodoRango, periodoId, weekStartsEnRango, deptRows, esVacante, tallyAuto, AUTO_FIELD_BY_CODE,
-  diasDetalle,
+  diasDetalle, festivosLFT,
 };

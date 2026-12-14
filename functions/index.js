@@ -307,21 +307,23 @@ exports.getIncidenciasPeriodo = onCall(async (request) => {
     incDeptRows(departments, slug).forEach((r) => {
       if (esVacante(r.clave)) return;
       const manual = registrosByClave[r.clave] || {};
-      let faltas, psg, incEgRt, vac;
+      let faltas, psg, incEgRt, vac, df, pd;
       if (cerrado) {
         faltas = incN(manual.faltas); psg = incN(manual.psg); incEgRt = incN(manual.incEgRt); vac = incN(manual.vac);
+        df = incN(manual.df); pd = incN(manual.pd);
       } else {
-        const auto = tallyAuto(r.clave, slug, scheduleDocsByKey, fechaInicio, fechaFin, weekStarts);
+        const auto = tallyAuto(r.clave, slug, scheduleDocsByKey, fechaInicio, fechaFin, weekStarts, anio);
         faltas = auto.faltas; psg = auto.psg; incEgRt = auto.incEgRt; vac = auto.vac;
+        df = auto.df; pd = auto.pd;
         // Se guarda el conteo fresco en el registro — así el CSV y la
         // siguiente vez que se abra este periodo (incluso ya cerrado)
         // siempre reflejan lo último que había en el horario mientras
         // estuvo abierto.
         writes.push(periodoRef.collection("registros").doc(r.clave).set(
-          { faltas, psg, incEgRt, vac }, { merge: true }
+          { faltas, psg, incEgRt, vac, df, pd }, { merge: true }
         ));
       }
-      const df = incN(manual.df), dt = incN(manual.dt), he = incN(manual.he), pd = incN(manual.pd), agui = incN(manual.agui);
+      const dt = incN(manual.dt), he = incN(manual.he), agui = incN(manual.agui);
       const diasTrabajados = diasPeriodo - faltas - psg - incEgRt - vac;
 
       // Detalle día a día (Stage 5 — cruce con reloj checador). Solo existe
@@ -423,7 +425,9 @@ exports.saveIncidenciaRegistro = onCall(async (request) => {
   }
 
   const update = {};
-  ["df", "dt", "he", "pd", "agui"].forEach((k) => { if (campos[k] !== undefined) update[k] = incN(campos[k]); });
+  // DF y PD ya se derivan solos de Horarios (ver tallyAuto en
+  // incidencias.js) — ya no se aceptan aquí como captura manual.
+  ["dt", "he", "agui"].forEach((k) => { if (campos[k] !== undefined) update[k] = incN(campos[k]); });
   if (campos.observaciones !== undefined) update.observaciones = String(campos.observaciones).slice(0, 500);
   update.updatedAt = new Date().toISOString();
   update.updatedBy = admin.nombre || "";
