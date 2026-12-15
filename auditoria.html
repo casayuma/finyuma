@@ -265,12 +265,7 @@ select:focus{border-color:var(--blue)}
 
 const CONFIG={
   WEBAPP_URL:'https://script.google.com/macros/s/AKfycbzud9MZ1tAec1MFA5XQPFOEpNHSo_yxYkxg4I82D4YL2O0yfc9amIOj4BAp08lmpbg/exec',
-  USERS:[
-    {id:'CY035',n:'Aida Carrillo Patiño'},{id:'CY037',n:'Omar Emiliano de la Tejera Zamorano'},
-    {id:'CY038',n:'Rodolfo Ramirez Pérez'},{id:'CY057',n:'Arleth Paola Anicacio Antúnez'},
-    {id:'CY039',n:'Jesus Israel Castillo Hernández'},{id:'CY001',n:'Manuel Arturo Otazo Aponte'},
-    {id:'CY070',n:'América Arróniz'},{id:'CY999',n:'Growthbis'},
-  ],
+  USERS:[],   // la lista sale de Finanzas - Yuma ▸ Usuarios (columna Auditoría)
   INACTIVOS:['Mackye Hirashi','Cinthya Quiñones','Yunuen Balderrama','Esther Díaz'],
 };
 const money=n=>(isNaN(n)||n===''||n==null)?'–':Number(n).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -278,7 +273,15 @@ const int=n=>(isNaN(n)||n==='')?'–':Number(n).toLocaleString('es-MX');
 const num=v=>{const x=parseFloat(String(v).replace(/[^0-9.\-]/g,''));return isNaN(x)?0:x;};
 const pct=v=>{ if(v==='' ||v==null) return '–'; let s=String(v).trim(); if(s.includes('%')) return s; let x=parseFloat(s.replace(/[^0-9.\-]/g,'')); if(isNaN(x)) return '–'; if(x<=1) x=x*100; return x.toLocaleString('es-MX',{minimumFractionDigits:1,maximumFractionDigits:1})+'%'; };
 let SESSION=null,PENDING=null;
-(function(){const sel=document.getElementById('userSel');CONFIG.USERS.forEach(u=>{const o=document.createElement('option');o.value=u.id;o.textContent=u.n;sel.appendChild(o);});sel.onchange=()=>{document.getElementById('userId').value=sel.value;};document.getElementById('userId').value=sel.value;})();
+(async function(){const sel=document.getElementById('userSel'),uid=document.getElementById('userId');
+  sel.innerHTML='<option value="">Cargando colaboradores…</option>';
+  sel.onchange=()=>{uid.value=sel.value;};
+  try{const r=await fetch(CONFIG.WEBAPP_URL+'?accion=usuarios&_ts='+Date.now(),{cache:'no-store'}),j=await r.json();
+    if(j.ok&&j.usuarios&&j.usuarios.length) CONFIG.USERS=j.usuarios;}catch(e){}
+  sel.innerHTML='<option value="">— Elige tu nombre —</option>';
+  CONFIG.USERS.slice().sort((a,b)=>a.n.localeCompare(b.n,'es')).forEach(u=>{const o=document.createElement('option');o.value=u.id;o.textContent=u.n;sel.appendChild(o);});
+  if(!CONFIG.USERS.length) document.getElementById('gateErr').textContent='No se pudo cargar la lista. Escribe tu número de colaborador.';
+})();
 async function apiGet(params){params=Object.assign({},params,{_ts:Date.now()});const qs=Object.keys(params).map(k=>k+'='+encodeURIComponent(params[k])).join('&');const res=await fetch(CONFIG.WEBAPP_URL+'?'+qs,{cache:'no-store'});return res.json();}
 async function apiPost(body){const res=await fetch(CONFIG.WEBAPP_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return res.json();}
 async function identificar(){
