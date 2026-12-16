@@ -199,7 +199,7 @@ async function identificar(){
   try{
     const j=await apiGet({accion:'login',id:id});
     if(!j.ok){info.textContent='';err.textContent=j.error;return;}
-    PENDING={id:j.id,nombre:j.nombre,nivel:j.nivel,departamento:j.departamento,rolEspecial:j.rolEspecial,tienePin:j.tienePin};info.textContent='';
+    PENDING={id:j.id,nombre:j.nombre,nivel:j.nivel,departamento:j.departamento,rolEspecial:j.rolEspecial,tienePin:j.tienePin,tarjetas:j.tarjetas||null};info.textContent='';
     document.getElementById('step1').classList.add('hidden');document.getElementById('step2').classList.remove('hidden');
     if(j.tienePin){document.getElementById('pinLabel').textContent='Tu PIN · '+j.nombre.split(' ')[0];document.getElementById('pinInput2wrap').classList.add('hidden');document.getElementById('pinBtn').textContent='Entrar';}
     else{document.getElementById('pinLabel').textContent='Crea tu PIN · '+j.nombre.split(' ')[0];document.getElementById('pinInput2wrap').classList.remove('hidden');document.getElementById('pinBtn').textContent='Crear PIN y entrar';info.textContent='Primera vez: define un PIN de 4 a 6 dígitos.';}
@@ -215,7 +215,7 @@ async function pinSubmit(){
     if(PENDING.tienePin){j=await apiGet({accion:'entrar',id:PENDING.id,pin:pin});}
     else{const pin2=document.getElementById('pinInput2').value.trim();if(pin!==pin2){err.textContent='Los PIN no coinciden.';return;}j=await apiPost({accion:'crearPin',id:PENDING.id,pin:pin});}
     if(!j.ok){err.textContent=j.error;return;}
-    SESSION={id:PENDING.id,pin:pin,nombre:j.nombre||PENDING.nombre,nivel:j.nivel||PENDING.nivel,departamento:j.departamento||PENDING.departamento||'',rolEspecial:j.rolEspecial||PENDING.rolEspecial||''};
+    SESSION={id:PENDING.id,pin:pin,nombre:j.nombre||PENDING.nombre,nivel:j.nivel||PENDING.nivel,departamento:j.departamento||PENDING.departamento||'',rolEspecial:j.rolEspecial||PENDING.rolEspecial||'',tarjetas:j.tarjetas||PENDING.tarjetas||null};
     entrarApp();
   }catch(e){err.textContent='No se pudo conectar.';}
 }
@@ -236,8 +236,12 @@ function logout(){try{sessionStorage.removeItem('CY_FIN_SESSION');}catch(e){}loc
 function buildCards(){
   const grid=document.getElementById('cardGrid');
   grid.innerHTML='';
+  // dic-2026: si la persona tiene casillas ☑ marcadas en Usuarios, ve SOLO esas tarjetas.
+  // Sin ninguna casilla marcada → regla anterior por nivel (tarjetas bloqueadas visibles).
+  const T=Array.isArray(SESSION.tarjetas)&&SESSION.tarjetas.length?SESSION.tarjetas:null;
   MODULES.forEach(m=>{
-    const allowed=m.levels.includes(SESSION.nivel) || (m.deptosExtra && m.deptosExtra.includes(SESSION.departamento));
+    if(T && !T.includes(m.id)) return;
+    const allowed=T ? true : (m.levels.includes(SESSION.nivel) || (m.deptosExtra && m.deptosExtra.includes(SESSION.departamento)));
     const card=document.createElement('div');
     card.className='card'+(allowed?'':' locked');
     card.innerHTML=`<div class="stripe ${m.stripe}"></div>
@@ -265,9 +269,9 @@ function buildCards(){
   grid.appendChild(soon);
   let nota;
   if(esSuperfull()){
-    nota='Ves todos los módulos como Superfull: apruebas Pagos y Requisiciones, y eres el único que puede revertir una aprobación, editar un renglón ya procesado, o capturar/corregir Inventario fuera de la ventana de los primeros 5 días del mes. Auditoría te pedirá tu PIN de ese sistema por separado la primera vez.';
+    nota='Ves todos los módulos como Superfull: apruebas Pagos y Requisiciones, y eres el único que puede revertir una aprobación, editar un renglón ya procesado, o capturar/corregir Inventario fuera de la ventana de los primeros 5 días del mes. En Auditoría entras con este mismo PIN.';
   } else if(SESSION.nivel==='full'){
-    nota='Ves todos los módulos porque tu nivel de acceso es "full": apruebas Pagos y Requisiciones de todos los departamentos, y ves el consolidado de Inventario (sin capturar). Auditoría te pedirá tu PIN de ese sistema por separado la primera vez.';
+    nota='Ves todos los módulos porque tu nivel de acceso es "full": apruebas Pagos y Requisiciones de todos los departamentos, y ves el consolidado de Inventario (sin capturar). En Auditoría entras con este mismo PIN.';
   } else if(esLiderCompras()){
     nota='Como Líder Compras tienes Requisiciones de todos los departamentos (sin aprobar), administras el catálogo de artículos, y capturas el Inventario de Almacén general durante los primeros 5 días de cada mes. En Pagos puedes capturar solicitudes, pero solo ves las tuyas.';
   } else if(SESSION.nivel==='lider'){
